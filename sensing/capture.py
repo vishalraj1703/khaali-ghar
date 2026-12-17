@@ -22,4 +22,4 @@ if T:
     L=max(set(map(len,A)),key=list(map(len,A)).count); k=[i for i,a in enumerate(A) if len(a)==L]
     print('subcarriers',L,'| RSSI mean %.0f min %d max %d'%(np.mean(R),min(R),max(R)),'| sent in span',max(ID)-min(ID)+1)
     if len(sys.argv)>3: np.savez(sys.argv[3],t=np.array(T)[k],id=np.array(ID)[k],rssi=np.array(R)[k],amp=np.array([A[i] for i in k]))
-print('other:',other[:4])
+print('other lines:',len(other))
