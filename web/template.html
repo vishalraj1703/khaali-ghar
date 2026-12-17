@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Khaali Ghar</title>
+<style>
+:root{--page:#0b0b0b;--card:#191919;--ink:#efefef;--mut:#9c9c9c;--grid:#303030;--axis:#474747;--line:#338ced;--good:#0aac23;--crit:#dc3c3d;--state:var(--good);color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}h1{font-size:22px;margin:0}
+.rep{color:var(--mut);font-size:14px}
+.status{display:flex;align-items:center;gap:16px;margin:18px 0;padding:18px 20px;border-radius:14px;background:var(--card);border:2px solid var(--state)}
+.status svg{width:44px;height:44px;flex:none;color:var(--state)}.status b{display:block;font-size:30px;line-height:1.15}.status span{color:var(--mut)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}.card{background:var(--card);border-radius:14px;padding:16px;min-width:0}
+h2{font-size:16px;margin:0 0 2px}.sub{color:var(--mut);font-size:14px;margin:0 0 10px}
+#plan{width:100%;display:block}#plan text{fill:var(--mut);font-size:13px}#plan .b{fill:var(--ink);font-weight:600}
+#chart{width:100%;height:260px;display:block;touch-action:pan-y;cursor:crosshair}#chart text{fill:var(--mut);font-size:12px}
+.wrap{position:relative}#tip{position:absolute;top:26px;pointer-events:none;background:#000;border:1px solid var(--axis);border-radius:8px;padding:7px 10px;font-size:13px;white-space:nowrap;color:var(--mut)}#tip b{color:var(--ink);font-size:15px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}button{font:inherit;font-size:15px;color:var(--ink);background:#262626;border:1px solid var(--axis);border-radius:9px;min-height:44px;padding:0 14px;cursor:pointer}button:hover{background:#303030}button.p{background:#efefef;color:#111;font-weight:600;min-width:92px}button[aria-pressed=true]{border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--line);outline-offset:2px}input[type=range]{width:100%;height:32px;accent-color:#efefef;margin:6px 0 0}
+.tools{margin-top:16px}table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;color:var(--mut);font-weight:400;font-size:14px}th,td{padding:8px 10px 8px 0;border-top:1px solid var(--grid);vertical-align:top}td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}.note{color:var(--mut);font-size:14px;margin:16px 0 0;max-width:75ch}.scroll{overflow-x:auto}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.status b{font-size:24px}}
+</style></head><body><main>
+<header><h1>Khaali Ghar</h1><div class="rep">Replay of a real test, 17 Dec 2026. Not live.</div></header>
+<section class="status" aria-live="polite"><svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="22" cy="22" r="19"/><path id="ico"/></svg><div><b id="st"></b><span id="sd"></span></div></section>
+<div class="grid">
+<section class="card"><h2>Your room</h2><p class="sub">Shows if something moves, not where it is</p>
+<svg id="plan" viewBox="0 0 400 400" role="img" aria-label="Room plan with both WiFi boards"><rect id="room" x="20" y="20" width="360" height="360" rx="4" stroke="#9c9c9c" stroke-width="5"/>
+<g fill="#262626" stroke="#474747" stroke-width="2"><rect x="34" y="34" width="134" height="72" rx="5"/><rect x="216" y="34" width="150" height="266" rx="8"/><rect x="226" y="42" width="130" height="44" rx="8"/></g>
+<path d="M150 20h92" stroke="#efefef" stroke-width="7"/><path d="M50 380h96" stroke="#191919" stroke-width="8"/><path d="M50 380V300A80 80 0 0 1 130 380" fill="none" stroke="#474747" stroke-width="2"/>
+<text x="196" y="12" text-anchor="middle">Window</text><text x="82" y="62" text-anchor="middle">Desk</text><text x="291" y="190" text-anchor="middle">Bed</text><text x="98" y="397" text-anchor="middle">Door</text>
+<path id="wave" fill="none" stroke-width="4" stroke-linecap="round"/>
+<circle cx="112" cy="98" r="9" fill="#efefef"/><circle cx="232" cy="284" r="9" fill="#efefef"/><text class="b" x="98" y="88" text-anchor="end">A</text><text class="b" x="250" y="289">B</text></svg>
+<p class="sub" style="margin:8px 0 0">The wave between boards A and B grows when the WiFi signal is disturbed.</p></section>
+<section class="card"><h2>WiFi disturbance</h2><p class="sub" id="now"></p>
+<div class="wrap"><svg id="chart" tabindex="0" role="img" aria-label="WiFi disturbance over time. Use left and right arrow keys to move."></svg><div id="tip" hidden></div></div>
+<input id="seek" type="range" min="0" step="1" aria-label="Replay position">
+<div class="ctl"><button class="p" id="play">Play</button><button id="spd">Speed 4×</button><span style="flex:1"></span><span id="jump" class="ctl" style="margin:0"></span></div></section></div>
+<section class="card tools"><h2>What happened</h2><p class="sub">What the system decided, next to what was really going on</p><div class="scroll"><table><thead><tr><th>Time</th><th>System said</th><th>Really happening</th></tr></thead><tbody id="log"></tbody></table></div></section>
+<p class="note">The three recordings were made one after another and are joined here. The limits were chosen using this same data, so a new test is still needed to prove them. An alert needs person-like movement for at least 2 seconds.</p>
+</main><script>
+const D=/*DATA*/,$=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+// alert only after 2 s (4 points) of person-like movement in a row
+let run=0;D.forEach((d,i)=>{if(i&&D[i-1].r!==d.r)run=0;run=d.c===2?run+1:0;d.k=d.c===2?(run>=4?2:3):d.c});
+const K=[{t:'All quiet',d:'No movement in the room',c:'#0aac23',p:'M13 23l6 6 12-13'},{t:'Fan-like movement',d:'Fast, regular signal. No alert sent',c:'#9c9c9c',p:'M13 22h18'},{t:'Movement in the room',d:'Looks like a person',c:'#dc3c3d',p:'M22 11v13M22 32v.1'},{t:'Checking movement',d:'Waiting to see if it continues',c:'#9c9c9c',p:'M13 22h18'}];
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'),N=D.length,MAX=.35;let i=0,playing=false,spd=4,W=600,hov=null,acc=0,last=0,ph=0;
+const H=260,L=36,R=10,T=34,B=26,x=j=>L+(W-L-R)*j/(N-1),y=v=>T+(H-T-B)*(1-Math.min(v,MAX)/MAX);
+const el=(n,a,p,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t)e.textContent=t;p.append(e);return e};
+const segs=[];D.forEach((d,j)=>{if(!j||D[j-1].r!==d.r)segs.push({r:d.r,a:j});segs.at(-1).b=j});
+let cur,pt,clip;
+function draw(){const s=$('chart');W=s.clientWidth;s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.replaceChildren();
+ for(const v of[0,.1,.2,.3]){el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:v?'#303030':'#474747'},s);el('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},s,v?v.toFixed(1):'0')}
+ segs.forEach((g,n)=>{if(n)el('line',{x1:x(g.a),x2:x(g.a),y1:8,y2:H-B,stroke:'#474747'},s);el('text',{x:x(g.a)+6,y:18},s,W<480?['Empty','Walking','Fan on'][n]:g.r)});
+ const path=D.map((d,j)=>(j&&D[j-1].r===d.r?'L':'M')+x(j).toFixed(1)+' '+y(d.w).toFixed(1)).join('');
+ el('path',{d:path,fill:'none',stroke:'#474747','stroke-width':2},s);const c=el('clipPath',{id:'c'},s);clip=el('rect',{x:0,y:0,height:H},c);
+ el('path',{d:path,fill:'none',stroke:'#338ced','stroke-width':2,'stroke-linejoin':'round','clip-path':'url(#c)'},s);
+ for(let t=0;t<N/2;t+=30)el('text',{x:x(t*2),y:H-6,'text-anchor':t?'middle':'start'},s,fmt(t));
+ cur=el('line',{y1:T-8,y2:H-B,stroke:'#efefef'},s);pt=el('circle',{r:5,fill:'#338ced',stroke:'#191919','stroke-width':2},s);show()}
+function show(){const d=D[i],k=K[d.k];document.documentElement.style.setProperty('--state',k.c);if($('st').textContent!==k.t){$('st').textContent=k.t;$('sd').textContent=k.d;$('ico').setAttribute('d',k.p)}
+ $('room').setAttribute('fill',d.k===2?'#4a1d1e':'#191919');$('now').textContent=`Now ${d.w.toFixed(2)} at ${fmt(i/2)}. An empty room stays near 0.04`;
+ $('seek').value=i;$('seek').setAttribute('aria-valuetext',fmt(i/2)+', '+k.t);cur.setAttribute('x1',x(i));cur.setAttribute('x2',x(i));pt.setAttribute('cx',x(i));pt.setAttribute('cy',y(d.w));clip.setAttribute('width',x(i));
+ [...$('log').children].forEach(r=>r.style.opacity=+r.dataset.i<=i?1:.4);wave()}
+function wave(){const d=D[i],n=60,ax=112,ay=98,bx=232,by=284,l=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/l,uy=(by-ay)/l,A=Math.min(d.w,.3)*120;let p='';
+ for(let j=0;j<=n;j++){const u=j/n,o=A*Math.sin(u*Math.PI)*Math.sin(u*22-ph);p+=(j?'L':'M')+(ax+ux*l*u-uy*o).toFixed(1)+' '+(ay+uy*l*u+ux*o).toFixed(1)}$('wave').setAttribute('d',p);$('wave').setAttribute('stroke',K[d.k].c)}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function tick(t){const dt=Math.min((t-last)/1000,1);last=t;if(playing){acc+=dt*spd*2;if(!calm)ph+=dt*6;if(acc>=1){const n=Math.floor(acc);acc-=n;i=Math.min(N-1,i+n);if(i===N-1)set(false);show()}else wave()}requestAnimationFrame(tick)}
+function set(p){if(p&&i===N-1)i=0;playing=p;$('play').textContent=p?'Pause':'Play';show()}
+$('play').onclick=()=>set(!playing);$('spd').onclick=()=>{spd=spd===4?1:4;$('spd').textContent=`Speed ${spd}×`};$('seek').max=N-1;$('seek').oninput=e=>{i=+e.target.value;show()};
+segs.forEach((g,n)=>{const b=document.createElement('button');b.textContent=['Empty','Walking','Fan on'][n];b.onclick=()=>{i=g.a;show()};$('jump').append(b)});
+function tip(j){const t=$('tip');if(j==null){t.hidden=true;return}t.replaceChildren();const b=document.createElement('b');b.textContent=D[j].w.toFixed(3);t.append(b,` at ${fmt(j/2)}`,document.createElement('br'),K[D[j].k].t);t.hidden=false;t.style.left=Math.max(0,Math.min(W-t.offsetWidth,x(j)-t.offsetWidth/2))+'px'}
+const at=e=>{const r=$('chart').getBoundingClientRect();return Math.max(0,Math.min(N-1,Math.round((e.clientX-r.left-L)/(W-L-R)*(N-1))))};
+$('chart').onpointermove=e=>tip(at(e));$('chart').onpointerleave=()=>tip(null);$('chart').onclick=e=>{i=at(e);show()};$('chart').onblur=()=>tip(null);$('chart').onkeydown=e=>{const s={ArrowLeft:-1,ArrowRight:1}[e.key];if(s){e.preventDefault();i=Math.max(0,Math.min(N-1,i+s));show();tip(i)}};
+// log: one row each time the confirmed state changes (changes shorter than 3 s are left out)
+let prev=-1,pr='';D.forEach((d,j)=>{if(d.k===3||(d.k===prev&&d.r===pr))return;if(d.k===0&&!D.slice(j,j+6).every(e=>e.k===0))return;prev=d.k;pr=d.r;const tr=document.createElement('tr');tr.dataset.i=j;const c=[fmt(j/2),'',d.r].map(t=>{const td=document.createElement('td');td.textContent=t;tr.append(td);return td});const o=document.createElement('i');o.className='dot';o.style.background=K[d.k].c;c[1].append(o,K[d.k].t);$('log').append(tr)});
+new ResizeObserver(draw).observe($('chart'));draw();requestAnimationFrame(tick);
+</script></body></html>
