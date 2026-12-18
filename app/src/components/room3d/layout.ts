@@ -64,6 +64,20 @@ export const EXAMPLE: Layout = {
   ],
 };
 
+// Where a new family starts.
+export const NEW_ROOM: Layout = {
+  w: 3, d: 3.5, wall: "cream",
+  items: [
+    { kind: "door", x: -0.8, z: 1.75, turn: 0 },
+    { kind: "window", x: -0.5, z: -1.75, turn: 2 },
+    { kind: "bed", x: 0.9, z: -0.7, turn: 0 },
+    { kind: "desk", x: -0.87, z: -1.46, turn: 0 },
+    { kind: "A", x: -0.4, z: -1.35, turn: 0 },
+    { kind: "R", x: -1.3, z: -1.5, turn: 0 },
+    { kind: "B", x: 0.2, z: 1.2, turn: 0 },
+  ],
+};
+
 const clamp = (v: number, limit: number) => Math.min(Math.max(v, -Math.max(0, limit)), Math.max(0, limit));
 const cm = (v: number) => Math.round(v * 100) / 100;
 

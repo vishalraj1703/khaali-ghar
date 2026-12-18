@@ -3,10 +3,11 @@
 
 import { lazy, Suspense, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import * as api from "../data/api";
+import { isDemo } from "../data/mode";
 import { useLayout, type HomeData } from "../data/hooks";
 import { Icon } from "../components/Icon";
 import { RoomPlan } from "../components/room3d/Plan";
-import { EXAMPLE, KINDS, MAX_ITEMS, move, resize, settle, SIZE, tips, WALLS, type Kind, type Layout } from "../components/room3d/layout";
+import { EXAMPLE, KINDS, MAX_ITEMS, move, NEW_ROOM, resize, settle, SIZE, tips, WALLS, type Kind, type Layout } from "../components/room3d/layout";
 import "../components/room3d/room3d.css";
 
 const Room3D = lazy(() => import("../components/room3d/Room3D"));
@@ -16,7 +17,7 @@ export function Setup({ home }: { home: HomeData }) {
   const { layout, failed } = useLayout();
   if (failed) return <section className="card">We could not load your room. Please check your internet and open this page again.</section>;
   if (layout === undefined) return <section className="card sub center">Opening your room…</section>;
-  return <Editor start={layout ?? EXAMPLE} isNew={!layout} home={home} />;
+  return <Editor start={layout ?? (isDemo() ? EXAMPLE : NEW_ROOM)} isNew={!layout} home={home} />;
 }
 
 function Editor({ start, isNew, home }: { start: Layout; isNew: boolean; home: HomeData }) {
@@ -110,7 +111,7 @@ function Editor({ start, isNew, home }: { start: Layout; isNew: boolean; home: H
     <>
       <section className="card">
         <h2>1. Arrange your room</h2>
-        <p className="sub">{isNew ? "This is an example. " : ""}Touch a thing and move it. Doors and windows stick to the walls.</p>
+        <p className="sub">{isNew ? "Start from this example. " : ""}Touch a thing and move it. Doors and windows stick to the walls.</p>
         <div className="choice two setup-view" role="group" aria-label="View">
           <button aria-pressed={!solid} onClick={() => setSolid(false)}>Plan</button>
           <button aria-pressed={solid} onClick={() => setSolid(true)}>3D</button>
@@ -133,6 +134,11 @@ function Editor({ start, isNew, home }: { start: Layout; isNew: boolean; home: H
                 <button key={k} disabled={layout.items.length >= MAX_ITEMS} onClick={() => add(k)}>+ {KINDS[k].name}</button>
               ))}
             </div>
+            {isNew && !isDemo() && (
+              <button className="btn" onClick={() => change(EXAMPLE)}>
+                Use the room from the demo
+              </button>
+            )}
             {size("Width", "w")}
             {size("Length", "d")}
             <div className="stepper" role="group" aria-label="Wall colour">

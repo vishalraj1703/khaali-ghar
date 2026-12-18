@@ -8,6 +8,7 @@ import { statusOf } from "../status";
 import { clock } from "../data/time";
 import { Icon } from "../components/Icon";
 import { Switch } from "../components/Switch";
+import { Start } from "../components/Start";
 import { AlertBanner } from "../components/AlertBanner";
 
 export function Home({ home }: { home: HomeData }) {
@@ -42,6 +43,7 @@ export function Home({ home }: { home: HomeData }) {
       </section>
 
       {alert && <AlertBanner alert={alert} />}
+      {!isDemo() && <Start online={!!live && !offline} />}
 
       <section className="card row">
         <span className={`row-icon tone-${live && !offline ? "quiet" : "warn"}`}>

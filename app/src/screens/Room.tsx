@@ -2,6 +2,7 @@
 
 import { lazy, Suspense } from "react";
 import { useLayout, type HomeData } from "../data/hooks";
+import { isDemo } from "../data/mode";
 import { EXAMPLE } from "../components/room3d/layout";
 import { Icon } from "../components/Icon";
 
@@ -10,7 +11,7 @@ const Room3D = lazy(() => import("../components/room3d/Room3D")); // big, so it 
 export function Room({ home }: { home: HomeData }) {
   const { live, offline, recent } = home;
   const { layout, failed } = useLayout();
-  const ready = layout !== undefined || failed;
+  const room = layout ?? (isDemo() ? EXAMPLE : null); // never show somebody else's room as your home
   const line = (name: string, link?: { ok: boolean; level: number }) => {
     const ok = !offline && !!link?.ok;
     const moving = ok && link.level >= 3;
@@ -31,13 +32,15 @@ export function Room({ home }: { home: HomeData }) {
   return (
     <>
       <Suspense fallback={<section className="card sub center">Opening the room…</section>}>
-        {ready ? (
-          <Room3D layout={layout ?? EXAMPLE} live={live} offline={offline} recent={recent} />
+        {room ? (
+          <Room3D layout={room} live={live} offline={offline} recent={recent} />
         ) : (
-          <section className="card sub center">Opening the room…</section>
+          <section className="card center">
+            {failed ? "We could not load your room. Please check your internet." : layout === null ? "Arrange your room once, and you can watch it live here in 3D." : "Opening the room…"}
+          </section>
         )}
       </Suspense>
-      <a className="btn" href="#setup">
+      <a className={layout === null && !isDemo() ? "btn primary big" : "btn"} href="#setup">
         <Icon name="room" /> {layout ? "Change your room" : "Set up your room"}
       </a>
       {line("WiFi from our sender", live?.links.A)}

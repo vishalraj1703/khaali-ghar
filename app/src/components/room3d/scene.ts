@@ -115,8 +115,11 @@ export function createScene(host: HTMLElement, layout: Layout, onLost: (lost: bo
     door.alpha = state === "crossed" ? 1.6 * flash : state === "clear" ? 0.8 : 0;
   }
 
+  // Closed, until the real doorway sensor notices something. Then it opens, and closes again 2 seconds after.
+  let openUntil = 0;
   function drawDoor(state: RoomView["beam"], ease: number) {
-    const to = state === "crossed" ? 0.34 + (still.matches ? 0 : 0.1 * Math.sin(seconds * 2.4)) : 0.2;
+    if (state === "crossed") openUntil = seconds + 2;
+    const to = seconds < openUntil ? 1.3 : 0;
     const now = room.door.rotation.y;
     if (Math.abs(to - now) < 0.001) return;
     room.door.rotation.y = now + (to - now) * ease;
@@ -264,7 +267,6 @@ export function createScene(host: HTMLElement, layout: Layout, onLost: (lost: bo
         spill.copy(LIGHT[next.tone]);
         ripples.A.color.copy(LIGHT[next.A.tone]);
         ripples.R.color.copy(LIGHT[next.R.tone]);
-        room.door.rotation.y = 0.2;
       }
       view = next;
     },
