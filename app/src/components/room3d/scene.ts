@@ -166,6 +166,8 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
     drawWaves(ripples.R, view.R, ease, tint, dt);
     drawDoorway(view.beam, dt);
     drawDoor(view.beam, ease);
+    // Decoration: no sensor tells us if the fan is on. It rests when we know nothing about the room.
+    if (!still.matches && !view.offline) room.fan.rotation.y -= dt * 2.6;
     figure.step(dt, view.figure, view.beam === "crossed", still.matches);
     drawDevice(room.device.A, ripples.A.color, view.A.tone !== "off");
     drawDevice(room.device.R, ripples.R.color, view.R.tone !== "off");
