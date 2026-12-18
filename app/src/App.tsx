@@ -8,6 +8,9 @@ import { DemoBanner } from "./components/DemoBanner";
 import { Login } from "./screens/Login";
 import { Home } from "./screens/Home";
 import { Room } from "./screens/Room";
+import { History } from "./screens/History";
+import { Family } from "./screens/Family";
+import { How } from "./screens/How";
 import { AlertScreen } from "./components/AlertScreen";
 
 const TABS: { id: string; label: string; icon: IconName }[] = [
@@ -52,16 +55,11 @@ function Main() {
       {isDemo() && <DemoBanner />}
 
       <main className="screen">
-        {current.id === "home" ? (
-          <Home home={home} />
-        ) : current.id === "room" ? (
-          <Room home={home} />
-        ) : (
-          <section className="card">
-            <h2>{current.label}</h2>
-            <p className="sub">This screen is being built.</p>
-          </section>
-        )}
+        {current.id === "home" && <Home home={home} />}
+        {current.id === "room" && <Room home={home} />}
+        {current.id === "history" && <History />}
+        {current.id === "family" && <Family home={home} />}
+        {current.id === "how" && <How home={home} />}
       </main>
 
       <nav className="tabs" aria-label="Screens">

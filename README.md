@@ -18,7 +18,7 @@ Built for Winter Hacks 2026 by team hoho_coders.
 | Doorway sensor (the distance sensor, looking across the door) | Working. 4 of 4 entries seen in the same test |
 | Away, Home and Night modes, and the local alarm | Working on the board with test commands; 22 logic cases pass on a PC; Night not tried at night yet |
 | Who is home, from the phones on the WiFi | Runs on the board; tested with a laptop, real phones still to do |
-| Phone app | Sign-in, Home, live 3D room and the YES / NO question work against our AWS code on a laptop; History, Family and How being built; not tried on a phone yet |
+| Phone app | All screens work: sign-in, Home, live 3D room, YES / NO question, History, Family, How. Tested on a laptop; not tried on a phone yet |
 | Alerts through AWS and Telegram | Written ([cloud](cloud/README.md)) and tested on a laptop with a pretend AWS (19 tests), and Board B over an encrypted connection to a stand-in. Not running in AWS yet |
 
 ## How the sensing works

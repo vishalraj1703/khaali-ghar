@@ -145,3 +145,36 @@ h1, h2, p { margin: 0; }
   font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 10px;
 }
 .login .problem { margin-top: 12px; }
+
+/* ---- History, Family, How ---- */
+.choice { display: grid; gap: 8px; }
+.choice.two { grid-template-columns: 1fr 1fr; }
+.choice.three { grid-template-columns: repeat(3, 1fr); margin: 10px 0; }
+.choice button {
+  min-height: 48px; padding: 4px 6px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+  color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 12px;
+}
+.choice button[aria-pressed="true"] { background: var(--ink); color: #111; border-color: var(--ink); }
+.choice button:disabled { opacity: 0.5; cursor: not-allowed; }
+.events { list-style: none; margin: 0; padding: 0; }
+.events li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--raised); }
+.events li:first-child { border-top: 0; }
+.events li > svg { color: var(--tone); }
+.events li > span { flex: 1; min-width: 0; }
+.events time { white-space: nowrap; }
+.events .state { color: var(--tone); }
+.block { display: block; }
+.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.flow li { position: relative; align-items: flex-start; border: 2px solid transparent; }
+.flow li:not(:last-child)::after {
+  content: ""; position: absolute; left: 37px; bottom: -20px; width: 4px; height: 18px; border-radius: 2px; background: var(--line);
+}
+.flow li.active { border-color: var(--tone); }
+.flow li.active:not(:last-child)::after { background: var(--tone); animation: flow 1.2s infinite; }
+.flow-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--raised); }
+.flow .active .flow-icon { background: var(--tone); color: #111; }
+.by { font-size: 15px; font-weight: 600; }
+.now { color: var(--tone); font-weight: 700; font-size: 14px; }
+.plain { margin: 0; padding-left: 20px; }
+.plain li { margin-top: 6px; }
+@keyframes flow { 50% { opacity: 0.25; } }
