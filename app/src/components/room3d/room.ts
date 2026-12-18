@@ -86,7 +86,6 @@ const wood = (base: string, grain: string) =>
 export interface Room {
   group: Group;
   door: Group;
-  fan: Group;
   edge: MeshBasicMaterial; // light strip on top of the walls
   wash: MeshBasicMaterial; // that light falling on the walls
   floor: ShaderMaterial; // that light on the floor, and the learning sweep
@@ -274,25 +273,5 @@ export function buildRoom(): Room {
   add(box(0.03, 0.04, 0.5), device.R.light, R.x + 0.2, R.y - 0.31, R.z);
   for (const s of [-0.3, 0.3]) add(new CylinderGeometry(0.025, 0.03, 0.62, 8), tin, R.x - 0.15, R.y, R.z + s).rotation.x = s * 0.5;
 
-  // ---- ceiling fan, a little see-through because we look at the room from above ----
-  const fan = new Group();
-  fan.position.set(-0.4, 3.7, 0.2);
-  const fanWood = new MeshStandardMaterial({ color: "#5b3216", roughness: 0.45, transparent: true, opacity: 0.88 });
-  const fanParts = [
-    add(new CylinderGeometry(0.2, 0.24, 0.18, 24), fanWood, 0, 0, 0, fan),
-    add(new CylinderGeometry(0.035, 0.035, 0.6, 10), fanWood, 0, 0.38, 0, fan),
-  ];
-  for (let i = 0; i < 3; i++) {
-    const blade = add(soft(1.3, 0.04, 0.32, 0.015), fanWood, 0, 0, 0, fan);
-    blade.rotation.y = (i * Math.PI * 2) / 3;
-    blade.translateX(0.86);
-    fanParts.push(blade);
-  }
-  for (const part of fanParts) {
-    part.castShadow = false;
-    part.renderOrder = 3; // in front of the waves
-  }
-  group.add(fan);
-
-  return { group, door, fan, edge, wash, floor, device };
+  return { group, door, edge, wash, floor, device };
 }
