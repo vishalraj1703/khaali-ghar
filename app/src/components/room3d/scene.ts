@@ -6,8 +6,8 @@ import {
 } from "three";
 import { buildRoom, SPOT, type Room } from "./room";
 import { makeFigure } from "./figure";
+import { makeRipples } from "./ripples";
 import type { LinkView, RoomView, Tone } from "./view";
-import { makeWave } from "./wave";
 
 export interface RoomScene {
   update(view: RoomView): void;
@@ -65,17 +65,9 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
   lamp.shadow.radius = 3;
   scene.add(ambient, lamp);
 
-  // ---- the WiFi links and the doorway beam ----
-  const addLink = (from: Vector3) => {
-    const wave = makeWave(from, SPOT.B, 3, 1);
-    scene.add(wave.mesh);
-    return { wave, strength: 0, phase: 0 };
-  };
-  type Link = ReturnType<typeof addLink>;
-  const linkA = addLink(SPOT.A);
-  const linkR = addLink(SPOT.R);
-  const beam = makeWave(new Vector3(SPOT.B.x - 0.45, SPOT.B.y - 0.12, SPOT.B.z), SPOT.beamEnd, 1, 0);
-  scene.add(beam.mesh);
+  // ---- the WiFi waves, and the sound waves across the doorway ----
+  const ripples = makeRipples(SPOT.A, SPOT.R, new Vector3(SPOT.B.x - 0.45, 0, SPOT.B.z), SPOT.beamEnd, 1.82);
+  scene.add(ripples.mesh);
   const figure = makeFigure();
   scene.add(figure.group);
 
@@ -100,28 +92,22 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
   let turn = TURN.start;
   let tilt = TILT.start;
 
-  function drawLink(link: Link, to: LinkView, ease: number, tint: number, dt: number) {
-    link.strength += (to.strength - link.strength) * ease;
-    const { wave, strength } = link;
+  function drawWaves(link: typeof ripples.A, to: LinkView, ease: number, tint: number, dt: number) {
     const off = to.tone === "off";
     const busy = to.tone === "move" || to.tone === "warn";
-    link.phase += dt * (1.1 + strength * 6) * (still.matches ? 0.2 : 1);
-    wave.color.lerp(LIGHT[to.tone], tint);
-    wave.set("phase", link.phase);
-    wave.set("dash", off ? 1 : 0);
-    wave.set("amp", off ? 0 : 0.07 + strength * 0.62);
-    wave.set("rough", busy ? 0.25 + strength * 0.75 : 0);
-    wave.set("width", off ? 0.1 : 0.13 + strength * 0.13);
-    wave.set("alpha", off ? 0.75 : busy ? 0.95 : 0.8);
+    link.shake += ((busy ? 0.45 + to.strength * 0.9 : 0) - link.shake) * ease;
+    link.alpha += ((off ? 0 : busy ? 1 : 0.8) - link.alpha) * ease;
+    if (!off) link.color.lerp(LIGHT[to.tone], tint);
+    link.phase += dt * (still.matches ? 0.6 : busy ? 7 : 4);
   }
 
-  function drawBeam(state: RoomView["beam"]) {
-    beam.color.copy(LIGHT[state === "crossed" ? "move" : state === "clear" ? "quiet" : "off"]);
+  function drawDoorway(state: RoomView["beam"], dt: number) {
+    const { door } = ripples;
+    door.color.copy(LIGHT[state === "crossed" ? "move" : "quiet"]);
+    door.phase += dt * (still.matches ? 0.6 : 9);
     // About one and a half flashes a second: easy to notice, and slow enough to be safe for the eyes.
-    const flash = still.matches ? 1 : 0.62 + 0.38 * Math.sin(seconds * 9.4);
-    beam.set("alpha", state === "crossed" ? 3 * flash : state === "clear" ? 1.3 : 0.6);
-    beam.set("width", state === "crossed" ? 0.55 : 0.2);
-    beam.set("dash", state === "off" ? 1 : 0);
+    const flash = still.matches ? 1 : 0.7 + 0.3 * Math.sin(seconds * 9.4);
+    door.alpha = state === "crossed" ? 1.6 * flash : state === "clear" ? 0.8 : 0;
   }
 
   function drawDoor(state: RoomView["beam"], ease: number) {
@@ -175,13 +161,14 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
     ambient.intensity = 1.5 + alarm * 1.6;
     lamp.intensity = 2.1 - alarm * 1.5;
 
-    drawLink(linkA, view.A, ease, tint, dt);
-    drawLink(linkR, view.R, ease, tint, dt);
-    drawBeam(view.beam);
+    ripples.time.value += still.matches ? 0 : dt;
+    drawWaves(ripples.A, view.A, ease, tint, dt);
+    drawWaves(ripples.R, view.R, ease, tint, dt);
+    drawDoorway(view.beam, dt);
     drawDoor(view.beam, ease);
     figure.step(dt, view.figure, view.beam === "crossed", still.matches);
-    drawDevice(room.device.A, linkA.wave.color, view.A.tone !== "off");
-    drawDevice(room.device.R, linkR.wave.color, view.R.tone !== "off");
+    drawDevice(room.device.A, ripples.A.color, view.A.tone !== "off");
+    drawDevice(room.device.R, ripples.R.color, view.R.tone !== "off");
     drawDevice(room.device.B, tone, view.tone !== "off");
 
     const drift = still.matches || view.offline ? 0 : Math.sin(seconds * 0.22) * 0.09;
@@ -270,8 +257,8 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
         // start in the right colours instead of fading in
         tone.copy(TONES[next.tone]);
         spill.copy(LIGHT[next.tone]);
-        linkA.wave.color.copy(LIGHT[next.A.tone]);
-        linkR.wave.color.copy(LIGHT[next.R.tone]);
+        ripples.A.color.copy(LIGHT[next.A.tone]);
+        ripples.R.color.copy(LIGHT[next.R.tone]);
         room.door.rotation.y = 0.2;
       }
       view = next;
