@@ -7,6 +7,7 @@ import { Icon, type IconName } from "./components/Icon";
 import { DemoBanner } from "./components/DemoBanner";
 import { Login } from "./screens/Login";
 import { Home } from "./screens/Home";
+import { Setup } from "./screens/Setup";
 import { Room } from "./screens/Room";
 import { History } from "./screens/History";
 import { Family } from "./screens/Family";
@@ -45,20 +46,20 @@ function Main() {
   const { alert } = home;
   const ask = alert && (alert.status === "waiting" || (alert.status === "alarm" && hidden !== alert.id));
   const report = tab.startsWith("report/") ? decodeURIComponent(tab.slice(7)) : null; // opened from History
-  const current = TABS.find((t) => t.id === (report ? "history" : tab)) ?? TABS[0];
+  const current = TABS.find((t) => t.id === (report ? "history" : tab === "setup" ? "room" : tab)) ?? TABS[0];
 
   return (
     <div className="app">
       {ask && <AlertScreen key={alert.id} alert={alert} onHide={() => setHidden(alert.id)} />}
       <header className="top">
         <span className="app-name">Khaali Ghar</span>
-        <span className="screen-name">{report ? "Police Report" : current.label}</span>
+        <span className="screen-name">{report ? "Police Report" : tab === "setup" ? "Set up your room" : current.label}</span>
       </header>
       {isDemo() && <DemoBanner />}
 
       <main className="screen">
         {current.id === "home" && <Home home={home} />}
-        {current.id === "room" && <Room home={home} />}
+        {current.id === "room" && (tab === "setup" ? <Setup home={home} /> : <Room home={home} />)}
         {current.id === "history" && (report ? <Report id={report} key={report} /> : <History />)}
         {current.id === "family" && <Family home={home} />}
         {current.id === "how" && <How home={home} />}

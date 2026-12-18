@@ -21,6 +21,9 @@ export const expectSomeone: DataSource["expectSomeone"] = (minutes) => source.ex
 export const simulateMovement: DataSource["simulateMovement"] = () => source.simulateMovement();
 export const getReport: DataSource["getReport"] = (id) => source.getReport(id);
 export const learnDevices: DataSource["learnDevices"] = () => source.learnDevices();
+export const getLayout: DataSource["getLayout"] = () => source.getLayout();
+export const saveLayout: DataSource["saveLayout"] = (layout) => source.saveLayout(layout);
+export const learnRoom: DataSource["learnRoom"] = () => source.learnRoom();
 export const getFamily: DataSource["getFamily"] = () => source.getFamily();
 
 export type * from "./types";

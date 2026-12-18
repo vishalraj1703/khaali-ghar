@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import * as api from "./api";
 import type { Alert, HomeEvent, Live } from "./types";
+import type { Layout } from "../components/room3d/layout";
 import { isDemo } from "./mode";
 
 const OFFLINE_AFTER_MS = 15_000; // live mode: no update for 15 s = "Device offline"
@@ -46,6 +47,18 @@ export function useHome(): HomeData {
   // The demo never looks offline. Live: offline if the device says so or goes silent.
   const offline = !isDemo() && (now - lastUpdate > OFFLINE_AFTER_MS || live?.online === false);
   return { live, recent, offline, alert };
+}
+
+// The family's room. undefined = still loading, null = not arranged yet.
+export function useLayout() {
+  const [layout, setLayout] = useState<Layout | null>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let gone = false;
+    api.getLayout().then((l) => !gone && setLayout(l), () => !gone && setFailed(true));
+    return () => void (gone = true);
+  }, []);
+  return { layout, failed };
 }
 
 // Past events, newest first. Refreshed every few seconds.

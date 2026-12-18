@@ -18,6 +18,7 @@ let armed = true;
 let automatic = true;
 let pausedUntil = 0; // "Expecting someone" pause
 let alert: Alert | null = null;
+let learningUntil = 0; // the demo learns for a few seconds only
 let step = 0;
 let distanceCm: number | null = null;
 let lastLive: Live = makeLive();
@@ -94,8 +95,8 @@ function makeLive(): Live {
     distanceCm,
     mode: armed ? "away" : "home",
     setMode: automatic ? "auto" : armed ? "away" : "home",
-    learning: false,
-    doorway: phase === "checking" ? "crossed" : "clear",
+    learning: Date.now() < learningUntil,
+    doorway: Date.now() < learningUntil ? null : phase === "checking" ? "crossed" : "clear",
     alert: alert?.status === "waiting" ? "asking" : alert?.status === "alarm" ? "alarm" : "none",
     familyHome: false, // everyone is away in the demo
   };
@@ -204,7 +205,7 @@ export const mock: DataSource = {
   },
 
   async simulateMovement() {
-    if (phase !== "quiet") return; // already moving
+    if (phase !== "quiet" || Date.now() < learningUntil) return; // already moving, or learning
     addEvent("simulated", "Test movement started from the app");
     phase = "checking";
     phaseEndsAt = Date.now() + CHECK_MS;
@@ -226,6 +227,18 @@ export const mock: DataSource = {
   },
 
   async learnDevices() {},
+
+  async getLayout() {
+    return JSON.parse(localStorage.getItem("kg-demo-room") ?? "null");
+  },
+
+  async saveLayout(layout) {
+    localStorage.setItem("kg-demo-room", JSON.stringify(layout));
+  },
+
+  async learnRoom() {
+    if (phase === "quiet") learningUntil = Date.now() + 10_000;
+  },
 
   // The same steps as cloud/src/home.py: each fingerprint is made from the event and the fingerprint before it.
   async getReport(id): Promise<Report> {

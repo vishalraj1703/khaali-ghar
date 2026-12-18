@@ -18,5 +18,8 @@ export const notConnected: DataSource = {
   simulateMovement: async () => {},
   getReport: () => Promise.reject(new Error("not connected")),
   learnDevices: async () => {},
+  getLayout: async () => null,
+  saveLayout: () => Promise.reject(new Error("not connected")),
+  learnRoom: () => Promise.reject(new Error("not connected")),
   getFamily: async () => ({ people: [], neighbour: "" }),
 };

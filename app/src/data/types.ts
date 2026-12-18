@@ -1,6 +1,8 @@
 // The data format shared by the boards, AWS, Telegram and this app.
 // Do not rename anything here without telling the whole team.
 
+import type { Layout } from "../components/room3d/layout";
+
 export type State = "quiet" | "checking" | "movement";
 export type Mode = "away" | "home" | "night"; // who is home; only "home" never asks
 
@@ -96,4 +98,7 @@ export interface DataSource {
   getFamily(): Promise<Family>;
   getReport(alertId: string): Promise<Report>;
   learnDevices(): Promise<void>; // everything on the home WiFi now is ours
+  getLayout(): Promise<Layout | null>; // how the family arranged the picture of the room; null = not yet
+  saveLayout(layout: Layout): Promise<void>;
+  learnRoom(): Promise<void>; // a minute to leave, then Board B learns the empty room
 }

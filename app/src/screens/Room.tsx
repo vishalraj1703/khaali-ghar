@@ -1,13 +1,16 @@
 // Room: the live 3D room. We know THAT something moved, never who or where.
 
 import { lazy, Suspense } from "react";
-import type { HomeData } from "../data/hooks";
+import { useLayout, type HomeData } from "../data/hooks";
+import { EXAMPLE } from "../components/room3d/layout";
 import { Icon } from "../components/Icon";
 
 const Room3D = lazy(() => import("../components/room3d/Room3D")); // big, so it loads only when needed
 
 export function Room({ home }: { home: HomeData }) {
   const { live, offline, recent } = home;
+  const { layout, failed } = useLayout();
+  const ready = layout !== undefined || failed;
   const line = (name: string, link?: { ok: boolean; level: number }) => {
     const ok = !offline && !!link?.ok;
     const moving = ok && link.level >= 3;
@@ -28,8 +31,15 @@ export function Room({ home }: { home: HomeData }) {
   return (
     <>
       <Suspense fallback={<section className="card sub center">Opening the room…</section>}>
-        <Room3D live={live} offline={offline} recent={recent} />
+        {ready ? (
+          <Room3D layout={layout ?? EXAMPLE} live={live} offline={offline} recent={recent} />
+        ) : (
+          <section className="card sub center">Opening the room…</section>
+        )}
       </Suspense>
+      <a className="btn" href="#setup">
+        <Icon name="room" /> {layout ? "Change your room" : "Set up your room"}
+      </a>
       {line("WiFi from our sender", live?.links.A)}
       {line("WiFi from the home router", live?.links.R)}
       <section className={`card row tone-${live?.doorway === "crossed" ? "move" : live?.doorway ? "quiet" : "warn"}`}>

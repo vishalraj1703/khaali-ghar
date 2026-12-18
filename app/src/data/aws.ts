@@ -93,6 +93,11 @@ export const aws: DataSource = {
   simulateMovement: () => command({ simulate: true }),
   getReport: (id) => call(`/report/${encodeURIComponent(id)}`),
   learnDevices: () => command({ ours: true }),
+  getLayout: () => call("/layout"),
+  saveLayout: async (layout) => {
+    await call("/layout", layout);
+  },
+  learnRoom: () => command({ learn: true }),
   getFamily: async () => {
     const s = last ?? (await call<HomeState>("/state"));
     return { people: s.people, neighbour: s.neighbour ? "Connected on Telegram" : "Not set up yet", devices: s.devices };

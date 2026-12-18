@@ -3,10 +3,9 @@
 
 import { Color, DoubleSide, Mesh, PlaneGeometry, ShaderMaterial, Vector2, type Vector3 } from "three";
 
-const SIZE = 9; // the floor is 9 x 9
 const flat = (v: Vector3) => new Vector2(v.x, v.z);
 
-export function makeRipples(a: Vector3, r: Vector3, sensor: Vector3, sensorTo: Vector3, height: number) {
+export function makeRipples(a: Vector3, r: Vector3, sensor: Vector3, sensorTo: Vector3, width: number, depth: number, height: number) {
   const source = (at: Vector3) => ({ at: flat(at), color: new Color(), phase: 0, shake: 0, alpha: 0 });
   const A = source(a);
   const R = source(r);
@@ -14,7 +13,7 @@ export function makeRipples(a: Vector3, r: Vector3, sensor: Vector3, sensorTo: V
   const struct = (s: object) => ({ value: s });
   const material = new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide,
-    uniforms: { A: struct(A), R: struct(R), door: struct(door), time: { value: 0 } },
+    uniforms: { A: struct(A), R: struct(R), door: struct(door), time: { value: 0 }, k: { value: 9 / Math.max(width, depth, 8) } }, // k: wider rings in a bigger room
     vertexShader: /* glsl */ `
 varying vec2 at;
 void main() {
@@ -27,7 +26,7 @@ struct Source { vec2 at; vec3 color; float phase, shake, alpha; };
 struct Door { vec2 at, dir; vec3 color; float phase, alpha; };
 uniform Source A, R;
 uniform Door door;
-uniform float time;
+uniform float time, k;
 varying vec2 at;
 
 float ring(float x, float sharp) { return pow(0.5 + 0.5 * cos(x), sharp); }
@@ -40,8 +39,8 @@ float rings(Source s, float seed) {
   float bumps = sin(angle * 9.0 + time * 5.0 + seed) + 0.8 * sin(angle * 16.0 - time * 7.0 + far * 2.0)
               + 0.6 * sin(angle * 25.0 + time * 9.0 - far * 3.0);
   float moved = far + bumps * s.shake * 0.11 * smoothstep(0.2, 1.6, far);
-  float fade = smoothstep(0.15, 0.5, far) * exp(-far * 0.13);
-  return ring(moved * 8.5 - s.phase, 9.0) * fade * s.alpha;
+  float fade = smoothstep(0.15, 0.5, far) * exp(-far * k * 0.13);
+  return ring(moved * k * 8.5 - s.phase, 9.0) * fade * s.alpha;
 }
 
 void main() {
@@ -51,7 +50,7 @@ void main() {
   float along = dot(d, door.dir);
   float side = abs(d.x * door.dir.y - d.y * door.dir.x);
   float cone = step(0.0, along) * (1.0 - smoothstep(0.75, 1.0, side / (0.1 + along * 0.15)));
-  float s = cone * (0.16 + ring(length(d) * 12.0 - door.phase, 5.0)) * door.alpha;
+  float s = cone * (0.16 + ring(length(d) * k * 12.0 - door.phase, 5.0)) * door.alpha;
   float sum = a + r + s;
   vec3 color = (A.color * a + R.color * r + door.color * s) / max(sum, 0.001);
   color = color * 1.5 + 0.35 * smoothstep(0.45, 1.1, sum); // the middle of each ring shines
@@ -59,7 +58,7 @@ void main() {
   #include <colorspace_fragment>
 }`,
   });
-  const mesh = new Mesh(new PlaneGeometry(SIZE, SIZE), material);
+  const mesh = new Mesh(new PlaneGeometry(width, depth), material);
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = height;
   mesh.renderOrder = 2;

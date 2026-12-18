@@ -29,21 +29,26 @@
 }
 .r3d-state::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--r3d); }
 
-.is-offline .r3d-host, .is-offline .r3d-plan { filter: grayscale(1) brightness(0.6); }
+.is-offline .r3d-host, .is-offline .plan { filter: grayscale(1) brightness(0.6); }
 .r3d-offline {
   position: absolute; left: 50%; top: 70%; transform: translate(-50%, -50%);
   padding: 8px 18px; border-radius: 12px; background: rgb(11 11 11 / 0.88); border: 1px solid var(--line);
   font-size: 20px; font-weight: 700; white-space: nowrap; pointer-events: none;
 }
 
-/* ---- flat plan ---- */
-.r3d-plan { position: absolute; inset: 40px 0 0; width: 100%; height: calc(100% - 40px); }
-.r3d-plan text { fill: var(--ink); font-size: 16px; font-weight: 600; paint-order: stroke; stroke: #101112; stroke-width: 5px; }
-.r3d-wall { fill: none; stroke: var(--r3d); stroke-width: 5; }
-.r3d-furniture { fill: var(--raised); stroke: var(--line); stroke-width: 2; }
-.r3d-swing { fill: none; stroke: var(--line); stroke-width: 2; }
+/* ---- the room from above ---- */
+.plan { display: block; width: 100%; background: #101112; border-radius: 12px; }
+.r3d-stage > .plan { position: absolute; inset: 40px 0 0; height: calc(100% - 40px); }
+.plan text { fill: var(--ink); font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: #101112; stroke-width: 0.04px; pointer-events: none; user-select: none; }
+.plan-wall { fill: #1b1c1e; stroke: var(--r3d); stroke-width: 0.05; }
+.plan-box { fill: var(--raised); stroke: #6a6a6a; stroke-width: 0.015; }
+.plan-detail { fill: none; stroke: #6a6a6a; stroke-width: 0.015; }
+.plan-reach { fill: transparent; }
+.is-device .plan-box { fill: var(--quiet); stroke: #fff; }
+.is-door .plan-box { fill: #b58a24; }
+.plan [role="button"] { cursor: grab; touch-action: none; outline: none; }
+.plan-item.is-selected .plan-box, .plan-item:focus-visible .plan-box { stroke: #fff; stroke-width: 0.035; }
 .r3d-line { fill: none; stroke: var(--r3d); stroke-linecap: round; }
-.r3d-devices { fill: var(--ink); }
 
 .r3d-drawing {
   position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px;

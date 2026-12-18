@@ -4,7 +4,9 @@ import {
   AmbientLight, Color, DirectionalLight, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap,
   PerspectiveCamera, Scene, Sprite, Vector3, WebGLRenderer, type Material,
 } from "three";
-import { buildRoom, SPOT, type Room } from "./room";
+import type { Layout } from "./layout";
+import { buildRoom, UNIT, type Room } from "./room";
+import { makeRoute } from "./route";
 import { makeFigure } from "./figure";
 import { makeRipples } from "./ripples";
 import type { LinkView, RoomView, Tone } from "./view";
@@ -20,7 +22,7 @@ const TILT = { start: 0.62, min: 0.42, max: 1.05 }; // radians above the floor
 const LABELS = { A: "Board A", B: "Board B", R: "Router", door: "Door" };
 
 // Gives null when WebGL is missing. onLost(true) is called then, and also if the phone takes the 3D away later.
-export function createScene(host: HTMLElement, onLost: (lost: boolean) => void): RoomScene | null {
+export function createScene(host: HTMLElement, layout: Layout, onLost: (lost: boolean) => void): RoomScene | null {
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, powerPreference: "low-power" });
@@ -51,24 +53,27 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
 
   const scene = new Scene();
   scene.background = new Color("#101112");
-  const camera = new PerspectiveCamera(24, 1, 1, 100);
-  const room = buildRoom();
+  const camera = new PerspectiveCamera(24, 1, 1, 250);
+  const room = buildRoom(layout);
+  const [W, D] = [layout.w * UNIT, layout.d * UNIT];
+  const big = Math.max((W + D) / 18, 0.7); // 1 = the room where we tested
+  const corner = (room.corner * Math.PI) / 2; // we look from the corner where the door is in front
   scene.add(room.group);
 
   const ambient = new AmbientLight("#cdd6e6", 1.5);
   const lamp = new DirectionalLight("#fff0dc", 2.1);
-  lamp.position.set(-4, 10, 5);
+  lamp.position.set(-4, 10, 5).applyAxisAngle(new Vector3(0, 1, 0), -corner).multiplyScalar(big);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(1024, 1024);
-  Object.assign(lamp.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 22 });
+  Object.assign(lamp.shadow.camera, { left: -7 * big, right: 7 * big, top: 7 * big, bottom: -7 * big, near: 1, far: 22 * big });
   lamp.shadow.normalBias = 0.04;
   lamp.shadow.radius = 3;
   scene.add(ambient, lamp);
 
   // ---- the WiFi waves, and the sound waves across the doorway ----
-  const ripples = makeRipples(SPOT.A, SPOT.R, new Vector3(SPOT.B.x - 0.45, 0, SPOT.B.z), SPOT.beamEnd, 1.82);
+  const ripples = makeRipples(room.spot.A, room.spot.R, room.spot.eye, room.spot.eyeEnd, W, D, 1.82);
   scene.add(ripples.mesh);
-  const figure = makeFigure();
+  const figure = makeFigure(makeRoute(layout), UNIT);
   scene.add(figure.group);
 
   const labels = (["A", "B", "R", "door"] as const).map((key) => {
@@ -76,7 +81,7 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
     el.className = "r3d-label";
     el.textContent = LABELS[key];
     host.append(el);
-    return { key, el, at: SPOT[key].clone().add(new Vector3(0, key === "door" ? 0.1 : 0.45, 0)) };
+    return { key, el, at: room.spot[key].clone().add(new Vector3(0, key === "door" ? 0.1 : 0.45, 0)) };
   });
 
   // ---- what to show, and the smoothed values moving towards it ----
@@ -172,10 +177,10 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
     drawDevice(room.device.B, tone, view.tone !== "off");
 
     const drift = still.matches || view.offline ? 0 : Math.sin(seconds * 0.22) * 0.09;
-    const around = turn + drift;
+    const around = turn + drift + corner;
     // far enough away for the whole room to fit, whatever the shape of the canvas
     const half = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    const far = Math.max(7.15 / (half * camera.aspect), 6.3 / half);
+    const far = Math.max((7.15 * big) / (half * camera.aspect), (2 + 4.3 * big) / half);
     camera.position
       .set(Math.cos(around) * Math.cos(tilt), Math.sin(tilt), Math.sin(around) * Math.cos(tilt))
       .multiplyScalar(far)
