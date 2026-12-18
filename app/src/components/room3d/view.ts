@@ -1,5 +1,6 @@
 // Turns the live data into what the room shows. Used by both the 3D room and the flat plan.
-// Honest by design: there is no position and no person in here, because the boards do not know either.
+// Honest by design: there is no position in here, because the boards do not know it. `figure` only says that a
+// walking figure may be drawn; the screen always calls it a drawing.
 
 import type { Live } from "../../data/types";
 
@@ -20,6 +21,7 @@ export interface RoomView {
   beam: "clear" | "crossed" | "off";
   learning: boolean;
   alarm: boolean;
+  figure: boolean; // something moves right now, or crossed the doorway
   offline: boolean;
 }
 
@@ -44,7 +46,7 @@ export function roomView(live: Live | null, offline: boolean, recent: number[]):
     return {
       title,
       words: `${title}. Nothing is known about the room right now.`,
-      tone: "off", strength: 0, A: none, R: none, beam: "off", learning: false, alarm: false, offline: true,
+      tone: "off", strength: 0, A: none, R: none, beam: "off", learning: false, alarm: false, figure: false, offline: true,
     };
   }
 
@@ -66,6 +68,7 @@ export function roomView(live: Live | null, offline: boolean, recent: number[]):
   return {
     title,
     words: `${title}. WiFi from Board A to Board B: ${LINK_WORDS[A.tone]}. WiFi from the router to Board B: ${LINK_WORDS[R.tone]}. ${BEAM_WORDS[beam]}`,
-    tone, strength, A, R, beam, learning: live.learning, alarm, offline: false,
+    tone, strength, A, R, beam, learning: live.learning, alarm,
+    figure: !live.learning && (live.state === "movement" || beam === "crossed"), offline: false,
   };
 }

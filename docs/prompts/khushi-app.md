@@ -28,7 +28,7 @@ Screens:
 
 ## Rules
 
-- **Never draw a person or a person's position.** We only know that something moved, and how far it was from the distance sensor in a straight line. The room or line glows; no human figure, no dot except at the measured distance.
+- **Never draw a person or a person's position.** We only know that something moved, and how far it was from the distance sensor in a straight line. The room or line glows; no human figure, no dot except at the measured distance. (Changed on 18 December: the 3D room shows a walking figure, always labelled as a drawing.)
 - Every status uses an icon and text, not colour alone. Text must be readable in sunlight.
 - Dark theme like `web/activity-view.html`: page #0b0b0b, cards #191919, text #efefef, quiet #0aac23, warning #fbb315, movement #dc3c3d.
 - Simple English on every screen. No technical words like CSI, MQTT or subcarrier.

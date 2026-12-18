@@ -8,7 +8,7 @@ Record the voice afterwards, in a quiet room. Speak slowly.
 | 0:00 | Family locks the door and leaves with bags | "In wedding season our whole family travels. The house is empty for days. If somebody comes in, we find out when we are back." |
 | 0:12 | Empty room, slowly moving. Title: KHAALI GHAR | "This is Khaali Ghar. It guards an empty home with no camera and no microphone." |
 | 0:20 | Close-up of Board A, the router, Board B | "These two small boards and the home router fill the room with WiFi. When a body moves, the WiFi changes." |
-| 0:32 | Phone: Room tab, somebody walks, the lines turn red. Film room and phone together | "This is live. Green is quiet. Now someone walks. We know that something moved. We never know who, and we never film." |
+| 0:32 | Phone: Room tab, somebody walks, the lines turn red. Film room and phone together | "This is live. Green is quiet. Now someone walks. The figure is only a drawing. We know that something moved, not who or where, and we never film." |
 | 0:50 | Phone: Family tab, then "Guard ON" | "When the last family phone leaves the WiFi, the guard turns on by itself." |
 | 1:00 | "Thief" (a friend) opens the door slowly. The phone in another place shows the question | "Someone comes in. No family phone is here. So it asks us first: is it one of you?" |
 | 1:15 | Finger presses NO. Cut to the room: buzzer sounds, the "thief" runs out | "We say NO. The alarm sounds at home, and our neighbour gets a message: check from outside, don't go in." |

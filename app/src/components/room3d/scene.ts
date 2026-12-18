@@ -5,6 +5,7 @@ import {
   PerspectiveCamera, Scene, Sprite, Vector3, WebGLRenderer, type Material,
 } from "three";
 import { buildRoom, SPOT, type Room } from "./room";
+import { makeFigure } from "./figure";
 import type { LinkView, RoomView, Tone } from "./view";
 import { makeWave } from "./wave";
 
@@ -13,9 +14,9 @@ export interface RoomScene {
   dispose(): void;
 }
 
-const LOOK_AT = new Vector3(0, 0.55, 0);
-const TURN = { start: -0.8, limit: 0.6 }; // radians around the room
-const TILT = { start: 0.66, min: 0.42, max: 1.05 }; // radians above the floor
+const LOOK_AT = new Vector3(0, 1.15, 0);
+const TURN = { start: 2.2, limit: 0.6 }; // radians around the room
+const TILT = { start: 0.62, min: 0.42, max: 1.05 }; // radians above the floor
 const LABELS = { A: "Board A", B: "Board B", R: "Router", door: "Door" };
 
 // Gives null when WebGL is missing. onLost(true) is called then, and also if the phone takes the 3D away later.
@@ -56,7 +57,7 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
 
   const ambient = new AmbientLight("#cdd6e6", 1.5);
   const lamp = new DirectionalLight("#fff0dc", 2.1);
-  lamp.position.set(5, 9, -4);
+  lamp.position.set(-4, 10, 5);
   lamp.castShadow = true;
   lamp.shadow.mapSize.set(1024, 1024);
   Object.assign(lamp.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 22 });
@@ -75,6 +76,8 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
   const linkR = addLink(SPOT.R);
   const beam = makeWave(new Vector3(SPOT.B.x - 0.45, SPOT.B.y - 0.12, SPOT.B.z), SPOT.beamEnd, 1, 0);
   scene.add(beam.mesh);
+  const figure = makeFigure();
+  scene.add(figure.group);
 
   const labels = (["A", "B", "R", "door"] as const).map((key) => {
     const el = document.createElement("span");
@@ -176,6 +179,7 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
     drawLink(linkR, view.R, ease, tint, dt);
     drawBeam(view.beam);
     drawDoor(view.beam, ease);
+    figure.step(dt, view.figure, view.beam === "crossed", still.matches);
     drawDevice(room.device.A, linkA.wave.color, view.A.tone !== "off");
     drawDevice(room.device.R, linkR.wave.color, view.R.tone !== "off");
     drawDevice(room.device.B, tone, view.tone !== "off");
@@ -184,7 +188,7 @@ export function createScene(host: HTMLElement, onLost: (lost: boolean) => void):
     const around = turn + drift;
     // far enough away for the whole room to fit, whatever the shape of the canvas
     const half = Math.tan(MathUtils.degToRad(camera.fov / 2));
-    const far = Math.max(7.05 / (half * camera.aspect), 5.6 / half);
+    const far = Math.max(7.15 / (half * camera.aspect), 6.3 / half);
     camera.position
       .set(Math.cos(around) * Math.cos(tilt), Math.sin(tilt), Math.sin(around) * Math.cos(tilt))
       .multiplyScalar(far)

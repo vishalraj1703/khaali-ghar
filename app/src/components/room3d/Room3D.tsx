@@ -1,6 +1,6 @@
 // The live room in 3D. Load it with React.lazy, because three.js is big:
 //   const Room3D = lazy(() => import("../components/room3d/Room3D"));
-// It shows THAT something moved, never where or who: we do not know that.
+// We know THAT something moved, never where or who. The walking figure is a drawing, and the screen says so.
 
 import { useEffect, useRef, useState } from "react";
 import type { Live } from "../../data/types";
@@ -36,6 +36,7 @@ export default function Room3D({ live, offline, recent }: Props) {
       <div className={`r3d-stage${view.offline ? " is-offline" : ""}`} role="img" aria-label={`Live room. ${view.words}`}>
         <div ref={host} className="r3d-host" hidden={flat} />
         {flat && <Plan view={view} />}
+        {view.figure && !flat && <p className="r3d-drawing">Drawing only, not the exact place</p>}
         {view.offline ? (
           <p className="r3d-offline">{view.title}</p>
         ) : (

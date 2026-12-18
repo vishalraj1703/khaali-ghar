@@ -58,7 +58,7 @@ One room and one person. This is a prototype, not a certified burglar alarm.
 
 ## What it can't do
 
-- It knows that something moved, not who or where. We never draw a person in the app.
+- It knows that something moved, not who or where. The walking figure in the app is only a drawing, and the app says so.
 - It can miss someone who stands completely still.
 - A pet inside, or a fan that is slowing down, can look like a person.
 - It sees phones only if they join the home WiFi.

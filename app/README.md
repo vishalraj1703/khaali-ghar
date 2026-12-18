@@ -43,7 +43,7 @@ public/                manifest, service worker and icons (for "Add to Home scre
 
 ## Rules we follow
 
-- Never draw a person or where a person is. We only know that something moved, and the distance
+- The walking figure in the Room is a drawing and must always be labelled as one. Never claim it shows where a person is. We only know that something moved, and the distance
   from the distance sensor in a straight line.
 - Every status has an icon and words, not only a colour. Buttons are at least 44 pixels tall.
   Works from 360 pixels wide.
