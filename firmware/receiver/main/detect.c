@@ -22,6 +22,7 @@ typedef struct {
     float learn_s[LEARN_STEPS], learn_f[LEARN_STEPS];
     int nlearn;
     float base_s, base_f;
+    int nrecent;                         // decisions collected for the self-correction below
 } link_buf_t;
 
 static link_buf_t *L[DET_LINKS];
@@ -131,7 +132,14 @@ void det_step(int64_t now, det_status_t *o)
         link_buf_t *b = L[i];
         if (b->nlearn < LEARN_STEPS) {
             b->learn_s[b->nlearn] = qs; b->learn_f[b->nlearn] = qf;
-            if (++b->nlearn == LEARN_STEPS) { b->base_s = median(b->learn_s, LEARN_STEPS); b->base_f = median(b->learn_f, LEARN_STEPS); }
+            if (++b->nlearn == LEARN_STEPS) { b->base_s = median(b->learn_s, LEARN_STEPS); b->base_f = median(b->learn_f, LEARN_STEPS); b->nrecent = 0; }
+        } else {                          // if 15 s are much quieter than the learned room, someone was moving while it learned
+            b->learn_s[b->nrecent] = qs; b->learn_f[b->nrecent] = qf;
+            if (++b->nrecent == LEARN_STEPS) {
+                float ms = median(b->learn_s, LEARN_STEPS), mf = median(b->learn_f, LEARN_STEPS);
+                if (ms < 0.7f * b->base_s) { b->base_s = ms; b->base_f = mf; }
+                b->nrecent = 0;
+            }
         }
         bool ready = b->nlearn >= LEARN_STEPS; float bs = b->base_s, bf = b->base_f;
         if (!ready && LEARN_STEPS - b->nlearn > left) left = LEARN_STEPS - b->nlearn;
@@ -143,7 +151,7 @@ void det_step(int64_t now, det_status_t *o)
         d->person_like = d->slow_x >= SLOW_X && d->slow_x / d->fast_x >= RATIO;
         any |= d->person_like; if (d->slow_x > level) level = d->slow_x;
     }
-    if (!learned) learning = true;            // no signal yet counts as still learning
+    learning = !learned;      // one learned link is enough, so a link that drops out and returns never blinds the other
     run = learning ? 0 : (any ? run + 1 : 0);
     o->run = run; o->level = level; o->learning_left = learning ? (left ? left : LEARN_STEPS) : 0;
 }

@@ -14,13 +14,24 @@
 #include "esp_rom_sys.h"
 #include "esp_timer.h"
 #include "detect.h"
+#include "guard.h"
+#include "esp_netif_sntp.h"
+#include "nvs.h"
+#include <time.h>
 
 #define BUZZER 23
 #define TRIG 18
 #define ECHO 19
-static volatile bool s_raw;
-static volatile int s_step_ms;          // how long one decision takes            // print raw CSI lines (for the laptop test tools)
-static volatile int s_distance = -1;   // ultrasonic distance in cm, -1 if nothing in front
+static volatile bool s_raw;            // print raw CSI lines (for the laptop test tools)
+static volatile bool s_show_cm;        // print every distance reading (for the laptop test tools)
+static volatile int s_step_ms;         // how long one decision takes
+static volatile int s_distance = -1;   // nearest ultrasonic distance in the last second, in cm, -1 if no echo
+static volatile int s_door = -1;       // doorway: -1 learning, 0 clear, 1 crossed in the last second
+static volatile bool s_door_learn = true;
+static guard_t s_guard;                // only the decide task touches it; others send one-letter commands
+static QueueHandle_t s_cmd;
+static volatile int s_family = -1;     // set by the phone detection: 1 a family phone is home, 0 all left, -1 not known
+static volatile bool s_siren;
 static TaskHandle_t s_buzzer;
 
 typedef struct { char link; int8_t rssi; uint16_t len; uint32_t ts; int8_t buf[384]; } sample_t;
@@ -47,7 +58,7 @@ static void printer(void *arg)   // feeds every packet to the detector, and prin
     size_t n;
     for (;;) {
         if (!xQueueReceive(s_q, &s, portMAX_DELAY)) continue;
-        if (s.ts < last) high += 1LL << 32;      // the radio clock wraps every 71 minutes
+        if (s.ts < last && last - s.ts > 1U << 31) high += 1LL << 32;      // the radio clock wraps every 71 minutes
         last = s.ts;
         det_push(s.link == 'A' ? 0 : 1, high + s.ts, s.buf, s.len);
         if (s_raw && !mbedtls_base64_encode(b, sizeof b, &n, (unsigned char *)s.buf, s.len))
@@ -55,64 +66,140 @@ static void printer(void *arg)   // feeds every packet to the detector, and prin
     }
 }
 
-static void buzzer(void *arg)   // beeps n times when notified with n
+static void buzzer(void *arg)   // silent in normal use, so it never warns anyone; long beeps while the alarm is on
 {
     uint32_t n;
     for (;;) {
-        xTaskNotifyWait(0, UINT32_MAX, &n, portMAX_DELAY);
-        for (uint32_t k = 0; k < n; k++) {
-            gpio_set_level(BUZZER, 1); vTaskDelay(pdMS_TO_TICKS(150));
-            gpio_set_level(BUZZER, 0); vTaskDelay(pdMS_TO_TICKS(150));
-        }
+        if (xTaskNotifyWait(0, UINT32_MAX, &n, pdMS_TO_TICKS(100)))
+            while (n--) { gpio_set_level(BUZZER, 1); vTaskDelay(pdMS_TO_TICKS(150)); gpio_set_level(BUZZER, 0); vTaskDelay(pdMS_TO_TICKS(150)); }
+        while (s_siren) { gpio_set_level(BUZZER, 1); vTaskDelay(pdMS_TO_TICKS(600)); gpio_set_level(BUZZER, 0); vTaskDelay(pdMS_TO_TICKS(150)); }
     }
 }
-static void beep(int n) { xTaskNotify(s_buzzer, n, eSetValueWithOverwrite); }
 
-static int distance_cm(void)    // HC-SR04: -1 if no echo or farther than 4 m
+// HC-SR04. The echo edges are timed in an interrupt, so the detector and WiFi cannot disturb the reading.
+static volatile int64_t s_rise, s_fall;
+static void IRAM_ATTR echo_edge(void *arg)
 {
-    if (gpio_get_level(ECHO)) return -1;
-    gpio_set_level(TRIG, 1); esp_rom_delay_us(12); gpio_set_level(TRIG, 0);
-    int64_t t = esp_timer_get_time();
-    while (!gpio_get_level(ECHO)) if (esp_timer_get_time() - t > 5000) return -1;
-    t = esp_timer_get_time();
-    while (gpio_get_level(ECHO)) if (esp_timer_get_time() - t > 25000) return -1;
-    int cm = (esp_timer_get_time() - t) / 58;
-    return cm > 400 ? -1 : cm;
+    if (gpio_get_level(ECHO)) s_rise = esp_timer_get_time(); else s_fall = esp_timer_get_time();
 }
+static int distance_cm(void)    // -1 if no echo, or farther than 4 m
+{
+    if (gpio_get_level(ECHO)) return -1;        // still waiting for the last echo
+    s_rise = s_fall = 0;
+    gpio_set_level(TRIG, 1); esp_rom_delay_us(12); gpio_set_level(TRIG, 0);
+    vTaskDelay(pdMS_TO_TICKS(40));
+    int64_t up = s_rise, down = s_fall;
+    if (!up || down <= up) return -1;
+    int cm = (down - up) / 58;
+    return cm < 2 || cm > 400 ? -1 : cm;
+}
+// 10 readings a second. Clothes often swallow the sound, so the distance to a person is not reliable. What is
+// reliable is that the steady empty reading changes: the doorway counts as crossed when 3 of the last 5
+// readings are more than 6 cm from the learned one, or have no echo.
 static void ultrasonic(void *arg)
 {
-    for (;;) { s_distance = distance_cm(); vTaskDelay(pdMS_TO_TICKS(250)); }
+    static int hist[401]; int nl = 0, base = -1, bits = 0, hold = 0;
+    int h[3] = {999, 999, 999}, sec[10], n = 0;
+    for (int i = 0; i < 10; i++) sec[i] = 999;
+    TickType_t next = xTaskGetTickCount();
+    for (;;) {
+        int raw = distance_cm();
+        h[n % 3] = raw < 0 ? 999 : raw;
+        int a = h[0], b = h[1], c = h[2];
+        int mid = a > b ? (b > c ? b : (a > c ? c : a)) : (a > c ? a : (b > c ? c : b));
+        sec[n++ % 10] = mid;
+        int near = 999; for (int i = 0; i < 10; i++) if (sec[i] < near) near = sec[i];
+        s_distance = near == 999 ? -1 : near;
+        if (s_door_learn) { s_door_learn = false; nl = 0; s_door = -1; memset(hist, 0, sizeof hist); }
+        if (nl < 100) {                       // 10 s: the most common reading of the empty doorway (0 = no echo)
+            hist[raw < 0 ? 0 : raw]++;
+            if (++nl == 100) { base = 0; for (int i = 1; i <= 400; i++) if (hist[i] > hist[base]) base = i; bits = hold = 0; s_door = 0; }
+        } else {
+            int v = raw < 0 ? 0 : raw;
+            bits = (bits << 1 | (abs(v - base) > 6)) & 31;
+            if (__builtin_popcount(bits) >= 3) hold = 10; else if (hold) hold--;
+            s_door = hold > 0;
+        }
+        if (s_show_cm) printf("U,%d,%d,%d\n", raw, mid == 999 ? -1 : mid, s_door);
+        vTaskDelayUntil(&next, pdMS_TO_TICKS(100));
+    }
 }
 
-static void commands(void *arg)  // one-letter commands from the laptop: r raw on, q raw off, l learn the room again, b beep
+// One-letter commands from the laptop; the cloud will use the same ones.
+// Guard: x automatic, a away, h home, n night, l learn now | answer: y yes, j no, e expecting someone (1 hour)
+// Phones (for tests): o family phone home, p all left | tools: r/q raw on/off, u/v distances on/off, b beep
+static void commands(void *arg)
 {
     uint8_t c;
     for (;;) {
         if (uart_read_bytes(UART_NUM_0, &c, 1, portMAX_DELAY) != 1) continue;
         if (c == 'r') s_raw = true;
         else if (c == 'q') s_raw = false;
-        else if (c == 'l') { det_relearn(); beep(1); printf("S,relearn\n"); }
-        else if (c == 'b') beep(3);
+        else if (c == 'u') s_show_cm = true;
+        else if (c == 'v') s_show_cm = false;
+        else if (c == 'b') xTaskNotify(s_buzzer, 3, eSetValueWithOverwrite);
+        else xQueueSend(s_cmd, &c, 0);
     }
+}
+
+static void save_mode(guard_mode_t m)       // remembered through a power cut
+{
+    nvs_handle_t h;
+    if (nvs_open("guard", NVS_READWRITE, &h) == ESP_OK) { nvs_set_u8(h, "mode", m); nvs_commit(h); nvs_close(h); }
+}
+static guard_mode_t load_mode(void)
+{
+    nvs_handle_t h; uint8_t m = MODE_AUTO;
+    if (nvs_open("guard", NVS_READONLY, &h) == ESP_OK) { nvs_get_u8(h, "mode", &m); nvs_close(h); }
+    return m > MODE_NIGHT ? MODE_AUTO : m;
+}
+
+static void iso_time(char *out, size_t n)   // "2026-12-18T21:42:05+05:30", or empty if the clock is not set yet
+{
+    time_t t = time(NULL); struct tm l; localtime_r(&t, &l);
+    if (l.tm_year < 126) { out[0] = 0; return; }
+    strftime(out, n, "%Y-%m-%dT%H:%M:%S+05:30", &l);
+}
+static void on_event(const char *kind, const char *text)
+{
+    char ts[32]; iso_time(ts, sizeof ts);
+    printf("E,{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"kind\":\"%s\",\"text\":\"%s\"}\n", ts, kind, text);
 }
 
 static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one status line for AWS and the app
 {
-    det_status_t d; bool moving = false, was_learning = true; int calm = 0, tick = 0;
+    static const char *MODES[] = {"auto", "away", "home", "night"}, *ALERTS[] = {"none", "asking", "alarm"};
+    det_status_t d; guard_in_t in; bool moving = false; int calm = 0, tick = 0; uint8_t c;
     TickType_t next = xTaskGetTickCount();
-    beep(1);                     // start learning the empty room
+    guard_init(&s_guard, load_mode(), on_event);
     for (;;) {
         vTaskDelayUntil(&next, pdMS_TO_TICKS(500));
-        int64_t t0 = esp_timer_get_time();
+        int64_t t0 = esp_timer_get_time(); uint32_t ms = t0 / 1000;
+        while (xQueueReceive(s_cmd, &c, 0)) {
+            guard_mode_t m = c == 'x' ? MODE_AUTO : c == 'a' ? MODE_AWAY : c == 'h' ? MODE_HOME : MODE_NIGHT;
+            if (strchr("xahn", c)) { guard_set(&s_guard, m, ms); save_mode(m); }
+            else if (c == 'l') { s_guard.learn_at = 0; s_guard.learn = true; }
+            else if (c == 'y' || c == 'j') guard_answer(&s_guard, c == 'y', ms);
+            else if (c == 'e') guard_pause(&s_guard, 60, ms);
+            else if (c == 'o' || c == 'p') s_family = c == 'o';
+        }
+        if (s_guard.learn) { s_guard.learn = false; det_relearn(); s_door_learn = true; printf("S,learning\n"); }
         det_step(t0, &d);
         s_step_ms = (esp_timer_get_time() - t0) / 1000;
-        if (was_learning && !d.learning_left && (d.link[0].learned || d.link[1].learned)) { was_learning = false; beep(2); }
-        if (d.learning_left) was_learning = true;
-        if (!moving && d.run >= 6) { moving = true; calm = 0; beep(3); }
-        if (moving) { calm = d.run ? 0 : calm + 1; if (calm >= 10) moving = false; }
+        if (d.learning_left) moving = false;
+        else if (!moving && d.run >= 6) { moving = true; calm = 0; }
+        else if (moving) { calm = d.run ? 0 : calm + 1; if (calm >= 10) moving = false; }
+
+        time_t now = time(NULL); struct tm l; localtime_r(&now, &l);
+        in = (guard_in_t){.ms = ms, .minute = l.tm_year < 126 ? -1 : l.tm_hour * 60 + l.tm_min, .family_home = s_family,
+                          .ready = !d.learning_left, .person = d.run > 0, .moving = moving, .door = s_door == 1};
+        guard_step(&s_guard, &in);
+        s_siren = s_guard.alert == ALERT_ALARM;
+
         const char *state = moving ? "movement" : d.run ? "checking" : "quiet";
         if (++tick % 2) continue;
-        char links[160] = "", one[80];
+        bool learning = d.learning_left || s_guard.learn_at;
+        char links[160] = "", one[80], ts[32];
         const char *names[2] = {"A", "R"};
         for (int i = 0; i < DET_LINKS; i++) {
             if (!d.link[i].ok) continue;
@@ -121,9 +208,11 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         }
         char dist[12]; int cm = s_distance;
         if (cm < 0) strcpy(dist, "null"); else snprintf(dist, sizeof dist, "%d", cm);
-        printf("J,{\"deviceId\":\"home-1\",\"up\":%lld,\"online\":true,\"armed\":true,\"state\":\"%s\",\"level\":%.2f,"
-               "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s}\n",
-               esp_timer_get_time() / 1000000, state, d.level, d.learning_left ? "true" : "false", links, dist);
+        iso_time(ts, sizeof ts);
+        printf("J,{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"up\":%lu,\"online\":true,\"armed\":%s,\"mode\":\"%s\",\"setMode\":\"%s\",\"state\":\"%s\",\"level\":%.2f,"
+               "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s,\"doorway\":%s,\"alert\":\"%s\"}\n",
+               ts, (unsigned long)(ms / 1000), s_guard.mode == MODE_HOME ? "false" : "true", MODES[s_guard.mode], MODES[s_guard.set], state, d.level,
+               learning ? "true" : "false", links, dist, s_door < 0 ? "null" : s_door ? "\"crossed\"" : "\"clear\"", ALERTS[s_guard.alert]);
     }
 }
 
@@ -136,13 +225,18 @@ void app_main(void)
     uart_vfs_dev_use_driver(UART_NUM_0);
     gpio_set_level(BUZZER, 0);
     gpio_config_t out = {.pin_bit_mask = 1ULL << BUZZER | 1ULL << TRIG, .mode = GPIO_MODE_OUTPUT};
-    gpio_config_t in = {.pin_bit_mask = 1ULL << ECHO, .mode = GPIO_MODE_INPUT, .pull_down_en = 1};
+    gpio_config_t in = {.pin_bit_mask = 1ULL << ECHO, .mode = GPIO_MODE_INPUT, .pull_down_en = 1, .intr_type = GPIO_INTR_ANYEDGE};
     ESP_ERROR_CHECK(gpio_config(&out)); ESP_ERROR_CHECK(gpio_config(&in));
     gpio_set_level(BUZZER, 0); gpio_set_level(TRIG, 0);
+    ESP_ERROR_CHECK(gpio_install_isr_service(0)); ESP_ERROR_CHECK(gpio_isr_handler_add(ECHO, echo_edge, NULL));
+    setenv("TZ", "IST-5:30", 1); tzset();
+    esp_sntp_config_t clock = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+    ESP_ERROR_CHECK(esp_netif_sntp_init(&clock));
+    s_cmd = xQueueCreate(8, 1);
     det_init();
     xTaskCreatePinnedToCore(printer, "printer", 4096, NULL, 5, NULL, 1);
     xTaskCreate(buzzer, "buzzer", 2048, NULL, 4, &s_buzzer);
-    xTaskCreate(ultrasonic, "ultrasonic", 2048, NULL, 3, NULL);
+    xTaskCreate(ultrasonic, "ultrasonic", 3072, NULL, 3, NULL);
     xTaskCreate(commands, "commands", 2048, NULL, 3, NULL);
     xTaskCreatePinnedToCore(decide, "decide", 6144, NULL, 4, NULL, 1);
     wifi_csi_config_t c = {.lltf_en = true, .htltf_en = true, .stbc_htltf2_en = true, .ltf_merge_en = true, .channel_filter_en = true};
