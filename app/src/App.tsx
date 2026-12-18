@@ -1,0 +1,69 @@
+// App shell: sign-in check, demo banner, the current screen and the bottom tabs.
+
+import { useEffect, useState } from "react";
+import { hasChosen, isDemo } from "./data/mode";
+import { useHome } from "./data/hooks";
+import { Icon, type IconName } from "./components/Icon";
+import { DemoBanner } from "./components/DemoBanner";
+import { Login } from "./screens/Login";
+import { Home } from "./screens/Home";
+
+const TABS: { id: string; label: string; icon: IconName }[] = [
+  { id: "home", label: "Home", icon: "home" },
+  { id: "room", label: "Room", icon: "room" },
+  { id: "history", label: "History", icon: "history" },
+  { id: "family", label: "Family", icon: "phone" },
+  { id: "how", label: "How", icon: "flow" },
+];
+
+// The open tab lives in the address (#home, #room …), so the phone's back button works.
+function useTab() {
+  const read = () => location.hash.slice(1) || "home";
+  const [tab, setTab] = useState(read);
+  useEffect(() => {
+    const onHash = () => setTab(read());
+    addEventListener("hashchange", onHash);
+    return () => removeEventListener("hashchange", onHash);
+  }, []);
+  return tab;
+}
+
+export default function App() {
+  return hasChosen() ? <Main /> : <Login />;
+}
+
+function Main() {
+  const home = useHome();
+  const tab = useTab();
+  const current = TABS.find((t) => t.id === tab) ?? TABS[0];
+
+  return (
+    <div className="app">
+      <header className="top">
+        <span className="app-name">Khaali Ghar</span>
+        <span className="screen-name">{current.label}</span>
+      </header>
+      {isDemo() && <DemoBanner />}
+
+      <main className="screen">
+        {current.id === "home" ? (
+          <Home home={home} />
+        ) : (
+          <section className="card">
+            <h2>{current.label}</h2>
+            <p className="sub">This screen is being built.</p>
+          </section>
+        )}
+      </main>
+
+      <nav className="tabs" aria-label="Screens">
+        {TABS.map((t) => (
+          <a key={t.id} href={`#${t.id}`} aria-current={t.id === current.id ? "page" : undefined}>
+            <Icon name={t.icon} />
+            <span>{t.label}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+}

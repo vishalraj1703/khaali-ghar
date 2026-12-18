@@ -1,0 +1,118 @@
+/* Dark theme, same as web/activity-view.html. Mobile first: works from 360 px wide. */
+:root {
+  --page: #0b0b0b;
+  --card: #191919;
+  --raised: #262626;
+  --line: #474747;
+  --ink: #efefef;
+  --mut: #c2c2c2; /* lighter than the replay page, to stay readable in sunlight */
+  --quiet: #0aac23;
+  --warn: #fbb315;
+  --move: #dc3c3d;
+  --tone: var(--ink);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--ink); }
+body { font: 17px/1.45 "Segoe UI", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+h1, h2, p { margin: 0; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.sub { color: var(--mut); font-size: 15px; }
+.center { text-align: center; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Colour of a status. Always used together with an icon and words. */
+.tone-quiet { --tone: var(--quiet); }
+.tone-warn { --tone: var(--warn); }
+.tone-move { --tone: var(--move); }
+
+/* ---- layout ---- */
+.app { max-width: 560px; margin: 0 auto; min-height: 100dvh; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.top { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px; }
+.app-name { font-size: 20px; font-weight: 700; }
+.screen-name { color: var(--mut); font-size: 15px; }
+.screen { display: flex; flex-direction: column; gap: 12px; padding: 0 12px 16px; }
+
+.demo-banner {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 0 12px 12px; padding: 8px 12px; border-radius: 10px;
+  background: var(--warn); color: #111; font-weight: 700; font-size: 16px;
+}
+
+.card { background: var(--card); border-radius: 14px; padding: 16px; min-width: 0; }
+.card h2 { font-size: 18px; margin-bottom: 4px; }
+
+/* ---- buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; padding: 0 18px; width: 100%;
+  font: inherit; font-weight: 600; color: var(--ink);
+  background: var(--raised); border: 1px solid var(--line); border-radius: 12px; cursor: pointer;
+}
+.btn:hover:not(:disabled) { background: #303030; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--ink); color: #111; border-color: var(--ink); }
+.btn.big { min-height: 60px; font-size: 19px; }
+.hint { margin: -6px 4px 4px; }
+
+/* ---- switch: says ON or OFF in words ---- */
+.switch {
+  position: relative; flex: none; width: 84px; height: 44px; padding: 0;
+  border-radius: 22px; border: 2px solid var(--line); background: var(--raised);
+  color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.switch.on { background: var(--quiet); border-color: var(--quiet); color: #fff; }
+.switch-knob {
+  position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--ink); transition: left 0.15s;
+}
+.switch.on .switch-knob { left: 44px; }
+.switch-text { position: absolute; top: 50%; transform: translateY(-50%); }
+.switch.off .switch-text { right: 12px; }
+.switch.on .switch-text { left: 12px; }
+.switch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- Home ---- */
+.status { display: flex; align-items: center; gap: 16px; padding: 20px 18px; border: 3px solid var(--tone); }
+.status-icon {
+  display: grid; place-items: center; flex: none; width: 60px; height: 60px; border-radius: 50%;
+  background: var(--tone); color: #111;
+}
+.status-title { font-size: 30px; line-height: 1.15; margin-bottom: 4px; }
+.status-detail { color: var(--mut); font-size: 16px; }
+
+.row { display: flex; align-items: center; gap: 14px; }
+.row-icon { color: var(--tone); flex: none; }
+.row-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.row-text b { font-size: 18px; }
+
+.banner { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--tone); }
+.banner > svg { color: var(--tone); margin-top: 2px; }
+.banner-title { font-weight: 700; font-size: 18px; }
+
+/* ---- Login ---- */
+.login { max-width: 480px; margin: 0 auto; padding: 48px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+.brand { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 8px; }
+.brand h1 { font-size: 30px; }
+.brand p { color: var(--mut); }
+.login .card .btn { margin-top: 12px; }
+
+/* ---- bottom tabs ---- */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  max-width: 560px; margin: 0 auto;
+  background: var(--card); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 64px; color: var(--mut); text-decoration: none; font-size: 13px; font-weight: 600;
+  border-top: 3px solid transparent;
+}
+.tabs a[aria-current="page"] { color: var(--ink); border-top-color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

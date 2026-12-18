@@ -1,0 +1,74 @@
+// The data format shared by the boards, AWS, Telegram and this app.
+// Do not rename anything here without telling the whole team.
+
+export type State = "quiet" | "checking" | "movement";
+
+// Sent by the home device about once a second.
+export interface Live {
+  deviceId: string; // "home-1"
+  ts: string; // ISO time, e.g. "2026-12-18T21:42:05+05:30"
+  online: boolean;
+  armed: boolean; // guard ON or OFF
+  state: State;
+  level: number; // movement compared with the empty room: 1 = like empty, 2+ = movement
+  links: {
+    // the WiFi lines; a line is missing if that sender is off
+    A?: { ok: boolean; level: number }; // Board A to Board B
+    R?: { ok: boolean; level: number }; // home router to Board B
+  };
+  distanceCm: number | null; // ultrasonic distance, null if nothing in front of it
+}
+
+export type EventKind =
+  | "movement"
+  | "alert_sent"
+  | "answered_yes"
+  | "answered_no"
+  | "no_answer"
+  | "alarm"
+  | "neighbour_told"
+  | "armed"
+  | "disarmed"
+  | "family_left"
+  | "family_home"
+  | "offline"
+  | "online"
+  | "simulated";
+
+export interface HomeEvent {
+  id: string;
+  ts: string;
+  kind: EventKind;
+  text: string;
+}
+
+export interface Alert {
+  id: string;
+  startedAt: string;
+  deadline: string; // startedAt + 2 minutes
+  status: "waiting" | "family" | "alarm" | "cancelled";
+}
+
+export interface Person {
+  name: string;
+  home: boolean;
+  lastSeen: string | null;
+}
+
+export interface Family {
+  people: Person[];
+  neighbour: string;
+}
+
+// Every data source (mock.ts now, aws.ts later) must provide exactly these functions.
+export interface DataSource {
+  subscribeLive(onLive: (l: Live) => void): () => void; // returns unsubscribe
+  getEvents(): Promise<HomeEvent[]>;
+  getActiveAlert(): Promise<Alert | null>;
+  subscribeAlerts(onAlert: (a: Alert | null) => void): () => void;
+  answerAlert(id: string, answer: "yes" | "no"): Promise<void>;
+  setArmed(on: boolean): Promise<void>;
+  expectSomeone(minutes: number): Promise<void>;
+  simulateMovement(): Promise<void>;
+  getFamily(): Promise<Family>;
+}
