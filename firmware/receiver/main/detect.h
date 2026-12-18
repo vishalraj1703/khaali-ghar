@@ -1,6 +1,8 @@
-// Movement detection that runs on Board B. Same rule as sensing/detect2.py, fixed on 17 Dec 2026:
-// learn the empty room, then look for slow changes (0.3-3 Hz) at least 2x the empty room that also
+// Movement detection that runs on Board B. The rule of sensing/detect2.py (17 Dec 2026) with a higher limit:
+// learn the empty room, then look for slow changes (0.3-3 Hz) at least 3x the empty room that also
 // stand out from fast changes (8-20 Hz) by 1.2x, for 6 decisions in a row (3 s).
+// The limit was 2x. In 30 minutes of empty room (18 Dec) that gave 7 false movements; the flicker never held
+// above 2.3x for 3 s. 2x is still used just after the doorway sensor saw someone.
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>
@@ -21,5 +23,7 @@ typedef struct {
 
 void det_init(void);
 void det_push(int link, int64_t t_us, const int8_t *buf, int len);   // one CSI packet
-void det_step(int64_t now_us, det_status_t *out);                    // call every 0.5 s
+#define LIMIT_X 3.0f
+#define LIMIT_DOOR_X 2.0f
+void det_step(int64_t now_us, float limit_x, det_status_t *out);     // call every 0.5 s
 void det_relearn(void);

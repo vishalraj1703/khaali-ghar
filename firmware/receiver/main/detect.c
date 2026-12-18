@@ -10,7 +10,6 @@
 #define RING 336             // merged packets kept per link, at least 5.3 s
 #define N 300                // 5 s at 60 samples a second
 #define LEARN_STEPS 30       // 15 s of decisions to learn the empty room
-#define SLOW_X 2.0f
 #define RATIO 1.2f
 
 typedef struct {
@@ -124,7 +123,7 @@ static bool bands(link_buf_t *b, int64_t now, float *qs, float *qf)
     return true;
 }
 
-void det_step(int64_t now, det_status_t *o)
+void det_step(int64_t now, float limit_x, det_status_t *o)
 {
     static int run;
     bool any = false, learning = false; float level = 0; int left = 0, learned = 0;
@@ -156,7 +155,7 @@ void det_step(int64_t now, det_status_t *o)
         learned++;
         d->learned = true;
         d->slow_x = qs / bs; d->fast_x = qf / bf;
-        d->person_like = d->slow_x >= SLOW_X && d->slow_x / d->fast_x >= RATIO;
+        d->person_like = d->slow_x >= limit_x && d->slow_x / d->fast_x >= RATIO;
         any |= d->person_like; if (d->slow_x > level) level = d->slow_x;
     }
     learning = !learned;      // one learned link is enough, so a link that drops out and returns never blinds the other

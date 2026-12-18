@@ -206,7 +206,8 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
             else if (c == 'w') s_family = -2;
         }
         if (s_guard.learn) { s_guard.learn = false; det_relearn(); s_door_learn = true; printf("S,learning\n"); }
-        det_step(t0, &d);
+        bool came = s_guard.last_door && ms - s_guard.last_door < 10000;   // the doorway was crossed just now
+        det_step(t0, came ? LIMIT_DOOR_X : LIMIT_X, &d);
         s_step_ms = (esp_timer_get_time() - t0) / 1000;
         if (d.learning_left) moving = false;
         else if (!moving && d.run >= 6) { moving = true; calm = 0; }

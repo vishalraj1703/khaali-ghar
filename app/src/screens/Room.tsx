@@ -10,7 +10,7 @@ export function Room({ home }: { home: HomeData }) {
   const { live, offline, recent } = home;
   const line = (name: string, link?: { ok: boolean; level: number }) => {
     const ok = !offline && !!link?.ok;
-    const moving = ok && link.level >= 2;
+    const moving = ok && link.level >= 3;
     return (
       <section className={`card row tone-${!ok ? "warn" : moving ? "move" : "quiet"}`}>
         <span className="row-icon">
@@ -43,7 +43,7 @@ export function Room({ home }: { home: HomeData }) {
           </span>
         </div>
       </section>
-      <p className="sub hint">1.0× means like the empty room. 2× or more means something moved.</p>
+      <p className="sub hint">1.0× means like the empty room. 3× or more means something moved.</p>
     </>
   );
 }

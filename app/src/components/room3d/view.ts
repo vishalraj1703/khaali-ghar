@@ -23,7 +23,7 @@ export interface RoomView {
   offline: boolean;
 }
 
-// Level 1 = like the empty room, 2 = movement, about 20 = very strong. Log scale, so 3 and 15 both read well.
+// Level 1 = like the empty room, 3 = movement, about 20 = very strong. Log scale, so 3 and 15 both read well.
 const strengthOf = (level: number) => Math.min(1, Math.max(0, Math.log(Math.max(level, 1)) / Math.log(20)));
 
 function linkView(live: Live, link: Live["links"]["A"]): LinkView {
@@ -31,7 +31,7 @@ function linkView(live: Live, link: Live["links"]["A"]): LinkView {
   if (live.learning) return { tone: "learn", strength: 0 };
   const strength = strengthOf(link.level);
   if (live.state === "checking") return { tone: "warn", strength: Math.max(0.15, strength) };
-  return { tone: link.level >= 2 ? "move" : "quiet", strength };
+  return { tone: link.level >= 3 ? "move" : "quiet", strength };
 }
 
 const LINK_WORDS: Record<Tone, string> = { off: "not heard", learn: "being learned", quiet: "calm", warn: "disturbed", move: "disturbed" };

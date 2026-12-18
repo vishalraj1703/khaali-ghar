@@ -11,7 +11,7 @@ export interface Live {
   online: boolean;
   armed: boolean; // guard ON or OFF
   state: State;
-  level: number; // movement compared with the empty room: 1 = like empty, 2+ = movement
+  level: number; // movement compared with the empty room: 1 = like empty, 3+ = movement
   links: {
     // the WiFi lines; a line is missing if that sender is off
     A?: { ok: boolean; level: number }; // Board A to Board B
