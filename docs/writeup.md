@@ -40,6 +40,21 @@ Khaali Ghar ("empty house") notices movement from the WiFi that is already in th
 We used the main idea of a blockchain (linked fingerprints) without running one: one family doesn't need a network of strangers to agree.
 In our tests we changed an event and rebuilt every fingerprint to hide it. The locked copy still gave it away.
 
+### Made for more than one home
+
+**Flexible.** Nothing about our test room is built into the sensing: Board B learns how *each* room feels when it is empty. In
+"Set up your room" a family arranges their own room (size, door, furniture, boards), gets tips for placing the boards, and presses
+"Learn my empty room". The 3D picture follows their layout. The picture is only a drawing; the sensing doesn't use it.
+
+**Scalable.** There is no server of ours that could get too small. IoT Core, Lambda, Step Functions and DynamoDB (on-demand) grow with
+the number of messages, and we pay for what is used. The template already takes
+the home's id (`DeviceId`) as a setting. *So far it is made for one home.* For many homes in one system, we still have to connect each login to its own home, so that families never see each other's data.
+Every record already carries its home's id, and each board may only use its own topics.
+
+**Available.** Lambda, DynamoDB and S3 store and run in several data centres (Availability Zones) of a region, without extra work from us.
+At home, the decision and the buzzer are on Board B, so they work without internet. Events from an outage are sent later. If the board itself
+goes silent, AWS tells the family.
+
 **[CHECK] All of it runs in AWS. Measured: ___ seconds from movement to the question on the phone.**
 
 ## Our tests, also the failed ones
@@ -54,7 +69,7 @@ In our tests we changed an event and rebuilt every fingerprint to hide it. The l
 | **[CHECK]** Empty room again with the new limit | ___ |
 | **[CHECK]** Walking test: 2 normal and 2 slow entries, night guard, away guard | ___ |
 
-One room and one person. This is a prototype, not a certified burglar alarm.
+One real room and one person. Other rooms can be set up, but we have not tested the sensing there. This is a prototype, not a certified burglar alarm.
 
 ## What it can't do
 
@@ -70,7 +85,7 @@ One room and one person. This is a prototype, not a certified burglar alarm.
 
 ## What's next
 
-More rooms, a battery, and recognising the family by how they walk. Researchers have shown this with WiFi; we have not tried it.
+Many homes in one system, more rooms per home, a battery, and recognising the family by how they walk. Researchers have shown this with WiFi; we have not tried it.
 
 ## Team hoho_coders
 
@@ -82,4 +97,4 @@ More rooms, a battery, and recognising the family by how they walk. Researchers 
 ## AI tools and other people's work
 
 - **Claude Code** (Anthropic) wrote most of the code with us and helped with planning, tests and this text. **ChatGPT** gave feedback on the idea.
-- ESP-IDF and esp-csi (Espressif), NumPy, pySerial, React, Vite, three.js. Details are in the README.
+- ESP-IDF and esp-csi (Espressif), NumPy, pySerial, React, Vite, three.js, Anek Latin font (Ek Type). Details are in the README.

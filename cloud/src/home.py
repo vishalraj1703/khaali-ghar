@@ -385,6 +385,28 @@ def state():
             "neighbour": bool(t.get("neighbour")), "telegram": bool(t)}
 
 
+# ---- the family's drawing of the room (see app/src/components/room3d/layout.ts). Only for the picture in the app ----
+THINGS = {"door", "A", "B", "R", "bed", "desk", "chair", "sofa", "wardrobe", "tv", "window", "ac", "clock"}
+
+
+def clean_layout(b):
+    """The layout with only the fields we know, or None if something in it is wrong."""
+    def number(v, low, high):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not low <= v <= high:
+            raise ValueError
+        return round(v, 3)
+    try:
+        items = [{"kind": i["kind"], "x": number(i["x"], -3, 3), "z": number(i["z"], -3, 3), "turn": int(number(i["turn"], 0, 3))} for i in b["items"]]
+        kinds = [i["kind"] for i in items]
+        if len(items) > 30 or not set(kinds) <= THINGS or any(kinds.count(k) != 1 for k in ("door", "A", "B", "R")):
+            return None
+        if b["wall"] not in ("orange", "cream", "blue", "green", "pink", "white"):
+            return None
+        return {"w": number(b["w"], 2, 6), "d": number(b["d"], 2, 6), "wall": b["wall"], "items": items}
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def do_command(c):
     """Only these commands can reach Board B."""
     if c.get("mode") in ("auto", "away", "home", "night"):
@@ -395,6 +417,8 @@ def do_command(c):
         command("simulate")
     elif c.get("ours") is True:
         command("ours")
+    elif c.get("learn") is True:
+        command("learn")
     else:
         return False
     a = get("ALERT")
@@ -413,6 +437,9 @@ def api(e, _ctx=None):
         rows = all_events()
         rows.sort(key=lambda r: int(r["at"]), reverse=True)
         return reply(200, [pick(r, "id", "ts", "kind", "text", "alertId") for r in rows[:100]])
+    if route == "GET /layout":
+        saved = get("LAYOUT")
+        return reply(200, json.loads(saved["room"]) if saved else None)
     if route == "GET /report/{id}":
         r = report(e["pathParameters"]["id"])
         return reply(200, r) if r else reply(404, {"error": "no such alert"})
@@ -424,6 +451,11 @@ def api(e, _ctx=None):
     if route == "POST /answer" and body.get("answer") in ("yes", "no"):
         ok = answer(str(body.get("id")), body["answer"] == "yes", "Someone in the app")
         return reply(200 if ok else 409, {"ok": ok})
+    if route == "POST /layout":
+        room = clean_layout(body)
+        if room:
+            table().put_item(Item={"pk": DEVICE, "sk": "LAYOUT", "at": now_ms(), "room": json.dumps(room)})
+            return reply(200, {"ok": True})
     if route == "POST /command" and do_command(body):
         return reply(200, {"ok": True})
     return reply(400, {"error": "bad request"})

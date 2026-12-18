@@ -142,7 +142,7 @@ static void ultrasonic(void *arg)
 static void send_cmd(char c, int n) { cmd_t k = {c, n}; xQueueSend(s_cmd, &k, 0); }   // from the laptop or AWS
 
 // One-letter commands from the laptop; AWS uses the same ones (cloud.c).
-// Guard: x automatic, a away, h home, n night, l learn now | answer: y yes, j no, e expecting someone (1 hour), s simulate movement
+// Guard: x automatic, a away, h home, n night, l learn now, L learn in a minute | answer: y yes, j no, e expecting someone (1 hour), s simulate movement
 // Phones (for tests): o pretend home, p pretend all left, w use the real phones | tools: r/q raw on/off, u/v distances on/off, b beep
 static void commands(void *arg)
 {
@@ -199,7 +199,7 @@ static void on_event(const char *kind, const char *text)
 static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one status line for AWS and the app
 {
     static const char *MODES[] = {"auto", "away", "home", "night"}, *ALERTS[] = {"none", "asking", "alarm"};
-    det_status_t d; guard_in_t in; bool moving = false; int calm = 0, tick = 0; cmd_t k; uint32_t sim = 0;
+    det_status_t d; guard_in_t in; bool moving = false; int calm = 0, tick = 0; cmd_t k; uint32_t sim = 0, door_seen = 0;
     TickType_t next = xTaskGetTickCount();
     guard_init(&s_guard, load_mode(), on_event);
     for (;;) {
@@ -212,6 +212,7 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
             else if (c == 'l') { s_guard.learn_at = 0; s_guard.learn = true; }
             else if (c == 'y' || c == 'j') guard_answer(&s_guard, c == 'y', ms);
             else if (c == 'e') guard_pause(&s_guard, k.n, ms);
+            else if (c == 'L') s_guard.learn_at = (ms + LEAVE_MS) | 1;   // from the app: a minute to leave the room first
             else if (c == 's') { sim = (ms + 8000) | 1; on_event("simulated", "Test movement started by the family"); }
             else if (c == 'o' || c == 'p') s_family = c == 'o';
             else if (c == 'w') s_family = -2;
@@ -235,6 +236,7 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         if (presence_new_device()) on_event("new_device", "A device we don't know joined the home WiFi");
 
         const char *state = moving || pretend ? "movement" : d.run ? "checking" : "quiet";
+        if (s_door == 1) door_seen = ms | 1;
         if (++tick % 2) continue;
         bool learning = d.learning_left || s_guard.learn_at;
         char links[160] = "", one[80], ts[32];
@@ -252,7 +254,7 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         snprintf(live, sizeof live, "{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"up\":%lu,\"online\":true,\"armed\":%s,\"mode\":\"%s\",\"setMode\":\"%s\",\"state\":\"%s\",\"level\":%.2f,"
                "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s,\"doorway\":%s,\"alert\":\"%s\",\"familyHome\":%s}",
                ts, (unsigned long)(ms / 1000), s_guard.mode == MODE_HOME ? "false" : "true", MODES[s_guard.mode], MODES[s_guard.set], state, d.level,
-               learning ? "true" : "false", links, dist, s_door < 0 ? "null" : s_door ? "\"crossed\"" : "\"clear\"", ALERTS[s_guard.alert],
+               learning ? "true" : "false", links, dist, s_door < 0 ? "null" : door_seen && (int32_t)(ms - door_seen) < 3000 ? "\"crossed\"" : "\"clear\"", ALERTS[s_guard.alert],
                fam_home < 0 ? "null" : fam_home ? "true" : "false");
         printf("J,%s\n", live);
         cloud_live(live);

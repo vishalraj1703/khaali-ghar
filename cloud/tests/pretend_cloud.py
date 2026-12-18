@@ -39,6 +39,8 @@ def on_command(name, m):
             aid = f"b{int(now)}"
             event("alert_sent", "Someone came in and no family phone is here. Is it one of you?", id=aid, alertId=aid, wait=WAIT, why="door", family="none")
             threading.Thread(target=flow, args=(json.loads(t.flows[-1]["input"])["alert"],), daemon=True).start()
+    elif name == "learn":
+        board["learn"] = now + 10                        # the real board waits a minute first
     elif name == "ours":
         board["unknown"] = 0
     elif name == "yes":
@@ -75,7 +77,7 @@ def heart():
             board["until"] = 0; event("movement_end", "Movement stopped. It lasted 8 seconds")
         home.table().put_item(Item={"pk": "home-1", "sk": "FAMILY", "people": [{"name": "Asha", "home": False, "lastSeen": home.iso(home.now_ms() - 7200000)}], "devices": 6, "unknown": board.get("unknown", -1)})
         home.table().put_item(Item={"pk": "home-1", "sk": "LIVE", "at": home.now_ms(), "deviceId": "home-1", "ts": home.iso(), "armed": board["mode"] != "home",
-            "mode": board["mode"], "setMode": board["setMode"], "state": "movement" if moving else "quiet", "level": level, "learning": False,
+            "mode": board["mode"], "setMode": board["setMode"], "state": "movement" if moving else "quiet", "level": level, "learning": now < board.get("learn", 0),
             "links": {"A": {"ok": True, "level": level}, "R": {"ok": True, "level": level}}, "doorway": "crossed" if moving else "clear", "alert": board["alert"], "familyHome": False})
 
 

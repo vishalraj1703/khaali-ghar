@@ -166,6 +166,8 @@ Resources:
         State: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /state, Method: GET}}
         Events: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /events, Method: GET}}
         Report: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: "/report/{id}", Method: GET}}
+        Layout: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /layout, Method: GET}}
+        SaveLayout: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /layout, Method: POST}}
         Answer: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /answer, Method: POST}}
         Command: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /command, Method: POST}}
         Telegram:         # Telegram cannot log in with Cognito; the program checks Telegram's secret header instead

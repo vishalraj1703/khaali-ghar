@@ -22,8 +22,9 @@ Built for Winter Hacks 2026 by team hoho_coders.
 | Who is home, from the phones on the WiFi | Runs on the board; tested with a laptop, real phones still to do |
 | Phone app | All screens work: sign-in, Home, live 3D room, YES / NO question, History, Family, How. Tested on a laptop; not tried on a phone yet |
 | Police Report, with a record that shows if it was changed | Works with the pretend AWS: changed, removed and re-linked events are all noticed. Not running in AWS yet |
+| Set up your room: any room size, door and furniture, with the 3D picture following | Works in the app's demo. Saving and "Learn my empty room" are tested with the pretend AWS, not on the real board. Sensing is tested in one real room only |
 | Unknown devices joining the home WiFi | Written for the board, not tested yet. Only information, never an alarm |
-| Alerts through AWS and Telegram | Written ([cloud](cloud/README.md)) and tested on a laptop with a pretend AWS (28 tests), and Board B over an encrypted connection to a stand-in. Not running in AWS yet |
+| Alerts through AWS and Telegram | Written ([cloud](cloud/README.md)) and tested on a laptop with a pretend AWS (30 tests), and Board B over an encrypted connection to a stand-in. Not running in AWS yet |
 
 ## How the sensing works
 
@@ -101,4 +102,5 @@ To run it on two ESP32 boards, you need ESP-IDF 5.5 and Windows:
 - Tests 1 and 2 used Espressif's [esp-csi](https://github.com/espressif/esp-csi) example firmware (Apache 2.0), which is not copied into this repo. Our own firmware is in `firmware/` and is built with ESP-IDF 5.5.7.
 - Python libraries: NumPy and pySerial; boto3 and moto for the AWS part and its tests.
 - App: React, Vite, TypeScript and three.js.
+- Font: Anek Latin by Ek Type (SIL Open Font License), from Fontsource.
 - AI tools: Claude Code wrote the code and helped with planning. ChatGPT was used for feedback on the idea.

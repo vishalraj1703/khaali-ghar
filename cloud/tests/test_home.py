@@ -180,6 +180,20 @@ class TestRest(Base):
         self.assertEqual([send({"mode": "hack"}), send({"pause": 99999}), send({}), send([1])], [400] * 4)
         self.assertEqual(self.cmds, [("mode", {"mode": "away"}), ("pause", {"minutes": 60}), ("simulate", {})])
 
+    def test_room_layout(self):
+        call = lambda b: home.api({"routeKey": "POST /layout", "body": json.dumps(b)})["statusCode"]
+        read = lambda: json.loads(home.api({"routeKey": "GET /layout"})["body"])
+        thing = lambda k, **m: {"kind": k, "x": 0.5, "z": -1.2, "turn": 1, **m}
+        room = {"w": 3.5, "d": 2.75, "wall": "blue", "items": [thing(k) for k in ("door", "A", "B", "R", "sofa")]}
+        self.assertIsNone(read()); self.assertEqual(call({**room, "extra": "x"}), 200); self.assertEqual(read(), room)
+        bad = [{}, {**room, "w": 99}, {**room, "wall": "<b>"}, {**room, "w": float("nan")}, {**room, "items": room["items"][1:]}, {**room, "items": 5},
+               {**room, "items": room["items"] * 2}, {**room, "items": room["items"] + [thing("person")]}, {**room, "items": room["items"] + [thing("bed")] * 30},
+               {**room, "items": room["items"] + [thing("bed", x="1")]}]
+        self.assertEqual([call(b) for b in bad], [400] * len(bad)); self.assertEqual(read(), room)
+
+    def test_learn_the_empty_room(self):
+        self.assertEqual(home.api({"routeKey": "POST /command", "body": '{"learn": true}'})["statusCode"], 200); self.assertEqual(self.cmds, [("learn", {})])
+
     def test_guard_off_closes_question(self):
         self.ask(); home.do_command({"mode": "home"}); self.assertEqual(self.status(), "cancelled"); self.assertEqual(self.resumed, [("TOK", "stopped")])
 

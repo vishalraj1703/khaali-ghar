@@ -14,6 +14,7 @@
 
 typedef struct {
     int len, nsub, warm;                 // packet length in use, chosen subcarriers, packets seen
+    int other;                           // how far packets of another length are ahead
     float msum[192];
     uint8_t idx[NSUB];
     int head, count;
@@ -54,7 +55,9 @@ void det_push(int link, int64_t t_us, const int8_t *buf, int len)
     for (int i = 0; i < nsc; i++) amp[i] = sqrtf((float)buf[2 * i] * buf[2 * i] + (float)buf[2 * i + 1] * buf[2 * i + 1]);
     xSemaphoreTake(mu, portMAX_DELAY);
     if (b->len == 0) b->len = len;
-    if (len != b->len) { xSemaphoreGive(mu); return; }  // keep one packet type per link
+    if (len == b->len) { if (b->other) b->other--; }
+    else if (++b->other < 100) { xSemaphoreGive(mu); return; }   // keep one packet type per link
+    else { memset(b, 0, sizeof *b); b->len = len; }              // ours was the rare type: start again with the common one
     if (b->warm < 100) {                                 // first 100 packets: find the strong subcarriers
         for (int i = 0; i < nsc; i++) b->msum[i] += amp[i];
         if (++b->warm == 100) {
