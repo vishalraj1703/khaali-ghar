@@ -26,7 +26,7 @@ export function Home({ home }: { home: HomeData }) {
 
   const changeGuard = (on: boolean) => {
     setWantArmed(on);
-    api.setArmed(on);
+    api.setArmed(on).catch(() => setWantArmed(null)); // not sent: show the real state again
   };
 
   return (
@@ -65,16 +65,24 @@ export function Home({ home }: { home: HomeData }) {
               : wantArmed !== null
               ? `Turning ${wantArmed ? "on" : "off"}…`
               : armed
-                ? "We ask your family if anything moves."
+                ? live.setMode === "auto"
+                  ? "Automatic: everyone is away. We ask if anything moves."
+                  : "We ask your family if anything moves."
                 : "Nobody is asked if something moves."}
           </span>
         </div>
         <Switch label="Guard" on={wantArmed ?? armed} onChange={changeGuard} disabled={!live || offline} />
       </section>
 
+      {live && !offline && live.setMode && live.setMode !== "auto" && (
+        <button className="btn" onClick={() => api.setAutomatic().catch(() => {})}>
+          <Icon name="phone" /> Automatic: guard when everyone leaves
+        </button>
+      )}
+
       <button
         className="btn big"
-        onClick={() => api.simulateMovement()}
+        onClick={() => api.simulateMovement().catch(() => {})}
         disabled={!live || offline || live.state !== "quiet"}
       >
         <Icon name="waves" /> Simulate movement

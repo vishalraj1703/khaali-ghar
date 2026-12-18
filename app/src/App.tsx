@@ -7,6 +7,8 @@ import { Icon, type IconName } from "./components/Icon";
 import { DemoBanner } from "./components/DemoBanner";
 import { Login } from "./screens/Login";
 import { Home } from "./screens/Home";
+import { Room } from "./screens/Room";
+import { AlertScreen } from "./components/AlertScreen";
 
 const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: "home", label: "Home", icon: "home" },
@@ -35,10 +37,14 @@ export default function App() {
 function Main() {
   const home = useHome();
   const tab = useTab();
+  const [hidden, setHidden] = useState(""); // an alarm the family has put aside to look at the app
+  const { alert } = home;
+  const ask = alert && (alert.status === "waiting" || (alert.status === "alarm" && hidden !== alert.id));
   const current = TABS.find((t) => t.id === tab) ?? TABS[0];
 
   return (
     <div className="app">
+      {ask && <AlertScreen key={alert.id} alert={alert} onHide={() => setHidden(alert.id)} />}
       <header className="top">
         <span className="app-name">Khaali Ghar</span>
         <span className="screen-name">{current.label}</span>
@@ -48,6 +54,8 @@ function Main() {
       <main className="screen">
         {current.id === "home" ? (
           <Home home={home} />
+        ) : current.id === "room" ? (
+          <Room home={home} />
         ) : (
           <section className="card">
             <h2>{current.label}</h2>

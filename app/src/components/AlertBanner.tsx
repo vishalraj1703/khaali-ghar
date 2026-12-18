@@ -7,8 +7,8 @@ import { Icon, type IconName } from "./Icon";
 
 const ended: Record<Exclude<Alert["status"], "waiting">, { tone: string; icon: IconName; text: string }> = {
   family: { tone: "quiet", icon: "check", text: "Your family said it is one of you. No alarm." },
-  alarm: { tone: "move", icon: "alert", text: "Alarm: buzzer sounded at home and your neighbour was told." },
-  cancelled: { tone: "warn", icon: "shieldOff", text: "Question cancelled. Alerts are paused." },
+  alarm: { tone: "move", icon: "alert", text: "The alarm is on at home. History shows who was told." },
+  cancelled: { tone: "warn", icon: "shieldOff", text: "The question is closed. No alarm." },
 };
 
 export function AlertBanner({ alert }: { alert: Alert }) {

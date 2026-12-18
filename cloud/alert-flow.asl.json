@@ -1,0 +1,63 @@
+{
+  "Comment": "Movement at home: ask the family, wait, then tell the neighbour if needed",
+  "StartAt": "Ask the family",
+  "TimeoutSeconds": 1200,
+  "States": {
+    "Ask the family": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {"FunctionName": "${Step}", "Payload": {"do": "ask", "token.$": "$$.Task.Token", "alert.$": "$.alert"}},
+      "TimeoutSecondsPath": "$.alert.waitSeconds",
+      "ResultPath": "$.reply",
+      "Catch": [{"ErrorEquals": ["States.Timeout"], "ResultPath": "$.timeout", "Next": "Give Board B a moment"}],
+      "Next": "YES or NO?"
+    },
+    "YES or NO?": {
+      "Type": "Choice",
+      "Choices": [
+        {"Variable": "$.reply.answer", "StringEquals": "yes", "Next": "It is family"},
+        {"Variable": "$.reply.answer", "StringEquals": "stopped", "Next": "Nothing more to do"}
+      ],
+      "Default": "Sound the alarm"
+    },
+    "It is family": {
+      "Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${Step}", "Payload": {"do": "family", "alert.$": "$.alert", "by.$": "$.reply.by"}},
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 3}],
+      "End": true
+    },
+    "Give Board B a moment": {"Type": "Wait", "Seconds": 5, "Next": "Still moving?"},
+    "Still moving?": {
+      "Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${Step}", "Payload": {"do": "check", "alert.$": "$.alert"}},
+      "ResultSelector": {"result.$": "$.Payload.result"}, "ResultPath": "$.check",
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 3}],
+      "Next": "Alarm needed?"
+    },
+    "Alarm needed?": {
+      "Type": "Choice",
+      "Choices": [{"Variable": "$.check.result", "StringEquals": "calm", "Next": "Movement stopped"}],
+      "Default": "Tell the neighbour"
+    },
+    "Movement stopped": {
+      "Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${Step}", "Payload": {"do": "calm", "alert.$": "$.alert"}},
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 3}],
+      "End": true
+    },
+    "Sound the alarm": {
+      "Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${Step}", "Payload": {"do": "alarm", "alert.$": "$.alert"}},
+      "ResultPath": null,
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 3}],
+      "Next": "Tell the neighbour"
+    },
+    "Tell the neighbour": {
+      "Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {"FunctionName": "${Step}", "Payload": {"do": "neighbour", "alert.$": "$.alert"}},
+      "Retry": [{"ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 3}],
+      "End": true
+    },
+    "Nothing more to do": {"Type": "Succeed"}
+  }
+}

@@ -16,6 +16,8 @@
 #include "detect.h"
 #include "guard.h"
 #include "presence.h"
+#include "cloud.h"
+#include "esp_random.h"
 #include "esp_netif_sntp.h"
 #include "nvs.h"
 #include <time.h>
@@ -30,6 +32,7 @@ static volatile int s_distance = -1;   // nearest ultrasonic distance in the las
 static volatile int s_door = -1;       // doorway: -1 learning, 0 clear, 1 crossed in the last second
 static volatile bool s_door_learn = true;
 static guard_t s_guard;                // only the decide task touches it; others send one-letter commands
+typedef struct { char c; int n; } cmd_t;
 static QueueHandle_t s_cmd;
 static volatile int s_family = -2;     // test commands o and p: 1 home, 0 all left; -2 = use the real phones (presence.c)
 static volatile bool s_siren;
@@ -126,8 +129,10 @@ static void ultrasonic(void *arg)
     }
 }
 
-// One-letter commands from the laptop; the cloud will use the same ones.
-// Guard: x automatic, a away, h home, n night, l learn now | answer: y yes, j no, e expecting someone (1 hour)
+static void send_cmd(char c, int n) { cmd_t k = {c, n}; xQueueSend(s_cmd, &k, 0); }   // from the laptop or AWS
+
+// One-letter commands from the laptop; AWS uses the same ones (cloud.c).
+// Guard: x automatic, a away, h home, n night, l learn now | answer: y yes, j no, e expecting someone (1 hour), s simulate movement
 // Phones (for tests): o pretend home, p pretend all left, w use the real phones | tools: r/q raw on/off, u/v distances on/off, b beep
 static void commands(void *arg)
 {
@@ -139,7 +144,7 @@ static void commands(void *arg)
         else if (c == 'u') s_show_cm = true;
         else if (c == 'v') s_show_cm = false;
         else if (c == 'b') xTaskNotify(s_buzzer, 3, eSetValueWithOverwrite);
-        else xQueueSend(s_cmd, &c, 0);
+        else send_cmd(c, 60);
     }
 }
 
@@ -163,25 +168,40 @@ static void iso_time(char *out, size_t n)   // "2026-12-18T21:42:05+05:30", or e
 }
 static void on_event(const char *kind, const char *text)
 {
-    char ts[32]; iso_time(ts, sizeof ts);
-    printf("E,{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"kind\":\"%s\",\"text\":\"%s\"}\n", ts, kind, text);
+    static uint32_t boot; static int n; static char alert[24];
+    char ts[32], id[24], msg[360], more[64] = ""; iso_time(ts, sizeof ts);
+    if (!boot) boot = esp_random() | 1;
+    snprintf(id, sizeof id, "b%08lx-%d", (unsigned long)boot, ++n);
+    bool asks = !strcmp(kind, "alert_sent");
+    if (asks) {
+        strcpy(alert, id);
+        snprintf(more, sizeof more, ",\"wait\":%d,\"why\":\"%s\"", (int)((s_guard.deadline - (uint32_t)(esp_timer_get_time() / 1000) + 500) / 1000),
+                 s_guard.family_check ? "check" : s_guard.by_door ? "door" : "movement");
+    }
+    bool about = asks || !strncmp(kind, "answered", 8) || !strcmp(kind, "no_answer") || !strcmp(kind, "alarm");
+    snprintf(msg, sizeof msg, "{\"deviceId\":\"home-1\",\"id\":\"%s\",\"ts\":\"%s\",\"kind\":\"%s\",\"text\":\"%s\"%s%s%s%s}",
+             id, ts, kind, text, about ? ",\"alertId\":\"" : "", about ? alert : "", about ? "\"" : "", more);
+    printf("E,%s\n", msg);
+    cloud_event(msg);
 }
 
 static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one status line for AWS and the app
 {
     static const char *MODES[] = {"auto", "away", "home", "night"}, *ALERTS[] = {"none", "asking", "alarm"};
-    det_status_t d; guard_in_t in; bool moving = false; int calm = 0, tick = 0; uint8_t c;
+    det_status_t d; guard_in_t in; bool moving = false; int calm = 0, tick = 0; cmd_t k; uint32_t sim = 0;
     TickType_t next = xTaskGetTickCount();
     guard_init(&s_guard, load_mode(), on_event);
     for (;;) {
         vTaskDelayUntil(&next, pdMS_TO_TICKS(500));
         int64_t t0 = esp_timer_get_time(); uint32_t ms = t0 / 1000;
-        while (xQueueReceive(s_cmd, &c, 0)) {
+        while (xQueueReceive(s_cmd, &k, 0)) {
+            char c = k.c;
             guard_mode_t m = c == 'x' ? MODE_AUTO : c == 'a' ? MODE_AWAY : c == 'h' ? MODE_HOME : MODE_NIGHT;
             if (strchr("xahn", c)) { guard_set(&s_guard, m, ms); save_mode(m); }
             else if (c == 'l') { s_guard.learn_at = 0; s_guard.learn = true; }
             else if (c == 'y' || c == 'j') guard_answer(&s_guard, c == 'y', ms);
-            else if (c == 'e') guard_pause(&s_guard, 60, ms);
+            else if (c == 'e') guard_pause(&s_guard, k.n, ms);
+            else if (c == 's') { sim = (ms + 8000) | 1; on_event("simulated", "Test movement started by the family"); }
             else if (c == 'o' || c == 'p') s_family = c == 'o';
             else if (c == 'w') s_family = -2;
         }
@@ -195,10 +215,12 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         time_t now = time(NULL); struct tm l; localtime_r(&now, &l);
         in = (guard_in_t){.ms = ms, .minute = l.tm_year < 126 ? -1 : l.tm_hour * 60 + l.tm_min, .family_home = s_family == -2 ? presence_family_home() : s_family,
                           .ready = !d.learning_left, .person = d.run > 0, .moving = moving, .door = s_door == 1};
+        bool pretend = sim && (int32_t)(sim - ms) > 0;       // "Simulate movement": the same path as real movement
+        if (pretend) in.person = in.moving = true;
         guard_step(&s_guard, &in);
         s_siren = s_guard.alert == ALERT_ALARM;
 
-        const char *state = moving ? "movement" : d.run ? "checking" : "quiet";
+        const char *state = moving || pretend ? "movement" : d.run ? "checking" : "quiet";
         if (++tick % 2) continue;
         bool learning = d.learning_left || s_guard.learn_at;
         char links[160] = "", one[80], ts[32];
@@ -211,11 +233,14 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         char dist[12]; int cm = s_distance;
         if (cm < 0) strcpy(dist, "null"); else snprintf(dist, sizeof dist, "%d", cm);
         iso_time(ts, sizeof ts);
-        printf("J,{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"up\":%lu,\"online\":true,\"armed\":%s,\"mode\":\"%s\",\"setMode\":\"%s\",\"state\":\"%s\",\"level\":%.2f,"
-               "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s,\"doorway\":%s,\"alert\":\"%s\"}\n",
+        static char live[520];
+        snprintf(live, sizeof live, "{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"up\":%lu,\"online\":true,\"armed\":%s,\"mode\":\"%s\",\"setMode\":\"%s\",\"state\":\"%s\",\"level\":%.2f,"
+               "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s,\"doorway\":%s,\"alert\":\"%s\"}",
                ts, (unsigned long)(ms / 1000), s_guard.mode == MODE_HOME ? "false" : "true", MODES[s_guard.mode], MODES[s_guard.set], state, d.level,
                learning ? "true" : "false", links, dist, s_door < 0 ? "null" : s_door ? "\"crossed\"" : "\"clear\"", ALERTS[s_guard.alert]);
-        if (tick % 20 == 0) { static char fam[400]; presence_json(fam, sizeof fam); printf("P,%s\n", fam); }
+        printf("J,%s\n", live);
+        cloud_live(live);
+        if (tick % 20 == 0) { static char fam[400]; presence_json(fam, sizeof fam); printf("P,%s\n", fam); if (tick % 60 == 0) cloud_family(fam); }
     }
 }
 
@@ -235,7 +260,7 @@ void app_main(void)
     setenv("TZ", "IST-5:30", 1); tzset();
     esp_sntp_config_t clock = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
     ESP_ERROR_CHECK(esp_netif_sntp_init(&clock));
-    s_cmd = xQueueCreate(8, 1);
+    s_cmd = xQueueCreate(8, sizeof(cmd_t));
     det_init();
     xTaskCreatePinnedToCore(printer, "printer", 4096, NULL, 5, NULL, 1);
     xTaskCreate(buzzer, "buzzer", 2048, NULL, 4, &s_buzzer);
@@ -261,11 +286,12 @@ void app_main(void)
     esp_ping_handle_t h;
     ESP_ERROR_CHECK(esp_ping_new_session(&p, &cb, &h));
     ESP_ERROR_CHECK(esp_ping_start(h));
+    cloud_start(send_cmd);
     for (;;) {
         wifi_ap_record_t ap = {0};
         int up = esp_wifi_sta_get_ap_info(&ap) == ESP_OK;
         if (up) memcpy(s_router, ap.bssid, 6);
-        printf("S,up=%d,channel=%d,rssi=%d,dropped=%lu,step_ms=%d,free=%lu\n", up, ap.primary, ap.rssi, (unsigned long)s_dropped, s_step_ms, (unsigned long)esp_get_free_heap_size());
+        printf("S,up=%d,channel=%d,rssi=%d,dropped=%lu,step_ms=%d,free=%lu,aws=%d\n", up, ap.primary, ap.rssi, (unsigned long)s_dropped, s_step_ms, (unsigned long)esp_get_free_heap_size(), cloud_connected());
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
 }

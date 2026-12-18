@@ -1,13 +1,15 @@
 // Who is using the app, and which data they see.
 //
-// Sign-in is a placeholder until AWS Cognito is connected. Nobody can sign in yet,
-// so everyone sees the demo. In local development only (npm run dev) there is a
-// "skip sign-in" button, to test the live screens. It is removed from the real build.
+// Live data needs a family sign-in (auth.ts); everyone else sees the demo.
+// In local development only (npm run dev) there is a "skip sign-in" button, to test
+// the live screens without data. It is removed from the real build.
+
+import { forgetLogin, hasLogin } from "./auth";
 
 const SIGNED_IN = "kg-dev-signed-in";
 const MODE = "kg-mode"; // "demo" | "live" | missing = show the sign-in screen
 
-export const isSignedIn = () => import.meta.env.DEV && localStorage.getItem(SIGNED_IN) === "1";
+export const isSignedIn = () => hasLogin() || (import.meta.env.DEV && localStorage.getItem(SIGNED_IN) === "1");
 
 // Show the app (not the sign-in screen) once someone signed in or chose the demo.
 export const hasChosen = () => isSignedIn() || localStorage.getItem(MODE) === "demo";
@@ -23,13 +25,18 @@ export function openDemo() {
   reload();
 }
 
-export function devSignIn() {
-  localStorage.setItem(SIGNED_IN, "1");
+export function openLive() {
   localStorage.setItem(MODE, "live");
   reload();
 }
 
+export function devSignIn() {
+  localStorage.setItem(SIGNED_IN, "1");
+  openLive();
+}
+
 export function signOut() {
+  forgetLogin();
   localStorage.removeItem(SIGNED_IN);
   localStorage.removeItem(MODE);
   reload();

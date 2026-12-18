@@ -1,0 +1,182 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Khaali Ghar - guards an empty home with WiFi sensing. No camera, no microphone.
+
+Parameters:
+  DeviceId: {Type: String, Default: home-1, AllowedPattern: "[a-z0-9-]+"}
+  AppOrigin: {Type: String, Default: "*", Description: Address of the app}
+  CostEmail: {Type: String, Description: Gets a mail when the cost passes the limit}
+  CostLimit: {Type: Number, Default: 5}
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Architectures: [arm64]
+    Timeout: 15
+    MemorySize: 256
+    CodeUri: src/
+    Environment:
+      Variables:
+        TABLE: !Ref Table
+        DEVICE: !Ref DeviceId
+        TELEGRAM: /khaali-ghar/telegram
+        STACK: !Ref AWS::StackName
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: pk, AttributeType: S}, {AttributeName: sk, AttributeType: S}]
+      KeySchema: [{AttributeName: pk, KeyType: HASH}, {AttributeName: sk, KeyType: RANGE}]
+      TimeToLiveSpecification: {AttributeName: ttl, Enabled: true}
+      SSESpecification: {SSEEnabled: true}
+
+  # ---- Board B ----
+  Thing:
+    Type: AWS::IoT::Thing
+    Properties: {ThingName: !Ref DeviceId}
+  ThingPolicy:            # Board B may only connect as itself and use its own topics
+    Type: AWS::IoT::Policy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {Effect: Allow, Action: iot:Connect, Resource: !Sub "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:client/${DeviceId}"}
+          - Effect: Allow
+            Action: iot:Publish
+            Resource:
+              - !Sub "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/kg/${DeviceId}/live"
+              - !Sub "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/kg/${DeviceId}/event"
+              - !Sub "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/kg/${DeviceId}/family"
+          - {Effect: Allow, Action: iot:Subscribe, Resource: !Sub "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topicfilter/kg/${DeviceId}/cmd"}
+          - {Effect: Allow, Action: iot:Receive, Resource: !Sub "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/kg/${DeviceId}/cmd"}
+
+  RuleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{Effect: Allow, Principal: {Service: iot.amazonaws.com}, Action: sts:AssumeRole}]
+      Policies:
+        - PolicyName: save-status
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement: [{Effect: Allow, Action: dynamodb:PutItem, Resource: !GetAtt Table.Arn}]
+  LiveRule:               # straight into the table, no program needed
+    Type: AWS::IoT::TopicRule
+    Properties:
+      TopicRulePayload:
+        AwsIotSqlVersion: "2016-03-23"
+        Sql: SELECT topic(2) AS pk, 'LIVE' AS sk, timestamp() AS at, * FROM 'kg/+/live'
+        Actions: [{DynamoDBv2: {RoleArn: !GetAtt RuleRole.Arn, PutItem: {TableName: !Ref Table}}}]
+  FamilyRule:
+    Type: AWS::IoT::TopicRule
+    Properties:
+      TopicRulePayload:
+        AwsIotSqlVersion: "2016-03-23"
+        Sql: SELECT topic(2) AS pk, 'FAMILY' AS sk, timestamp() AS at, * FROM 'kg/+/family'
+        Actions: [{DynamoDBv2: {RoleArn: !GetAtt RuleRole.Arn, PutItem: {TableName: !Ref Table}}}]
+
+  # ---- what happens on an event ----
+  HomeAccess:             # what our programs may do, and nothing more
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {Effect: Allow, Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query], Resource: !GetAtt Table.Arn}
+          - {Effect: Allow, Action: ssm:GetParameter, Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/khaali-ghar/telegram"}
+          - {Effect: Allow, Action: iot:Publish, Resource: !Sub "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/kg/${DeviceId}/cmd"}
+          - {Effect: Allow, Action: states:SendTaskSuccess, Resource: !Sub "arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:*"}
+  OnEvent:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: home.on_event
+      Timeout: 30        # waits 10 s before it believes "offline"
+      Environment: {Variables: {FLOW: !Ref AlertFlow}}
+      Policies:
+        - !Ref HomeAccess
+        - StepFunctionsExecutionPolicy: {StateMachineName: !GetAtt AlertFlow.Name}
+      Events:
+        FromBoard:
+          Type: IoTRule
+          Properties: {AwsIotSqlVersion: "2016-03-23", Sql: "SELECT topic(2) AS device, timestamp() AS at, * FROM 'kg/+/event'"}
+
+  # ---- the question: one step each, so the console shows where an alert is ----
+  Step:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: home.step
+      Policies:
+        - !Ref HomeAccess
+  AlertFlow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      Policies: [{LambdaInvokePolicy: {FunctionName: !Ref Step}}]
+      DefinitionSubstitutions: {Step: !GetAtt Step.Arn}
+      DefinitionUri: alert-flow.asl.json
+
+  # ---- the app ----
+  Users:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      AdminCreateUserConfig: {AllowAdminCreateUserOnly: true}     # nobody can sign up by themselves
+      UsernameAttributes: [email]
+      Policies: {PasswordPolicy: {MinimumLength: 10, RequireLowercase: true, RequireNumbers: true, RequireSymbols: false, RequireUppercase: false}}
+  AppClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref Users
+      ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration: {AllowOrigins: [!Ref AppOrigin], AllowMethods: [GET, POST], AllowHeaders: [authorization, content-type], MaxAge: 600}
+      DefaultRouteSettings: {ThrottlingRateLimit: 30, ThrottlingBurstLimit: 60}
+      Auth:
+        DefaultAuthorizer: Family
+        Authorizers:
+          Family:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration: {issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${Users}", audience: [!Ref AppClient]}
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: home.api
+      Policies:
+        - !Ref HomeAccess
+      Events:
+        State: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /state, Method: GET}}
+        Events: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /events, Method: GET}}
+        Answer: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /answer, Method: POST}}
+        Command: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /command, Method: POST}}
+        Telegram:         # Telegram cannot log in with Cognito; the program checks Telegram's secret header instead
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /telegram, Method: POST, Auth: {Authorizer: NONE}}
+
+  Site:
+    Type: AWS::Amplify::App
+    Properties: {Name: khaali-ghar, Platform: WEB}
+  SiteMain:
+    Type: AWS::Amplify::Branch
+    Properties: {AppId: !GetAtt Site.AppId, BranchName: main, Stage: PRODUCTION}
+
+  Cost:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget: {BudgetName: !Sub "${AWS::StackName}-limit", BudgetType: COST, TimeUnit: MONTHLY, BudgetLimit: {Amount: !Ref CostLimit, Unit: USD}, CostTypes: {IncludeCredit: false}}
+      NotificationsWithSubscribers:
+        - Notification: {NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50}
+          Subscribers: [{SubscriptionType: EMAIL, Address: !Ref CostEmail}]
+
+Outputs:
+  ApiUrl: {Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com"}
+  ClientId: {Value: !Ref AppClient}
+  UserPool: {Value: !Ref Users}
+  ThingPolicy: {Value: !Ref ThingPolicy}
+  SiteId: {Value: !GetAtt Site.AppId}
+  SiteUrl: {Value: !Sub "https://main.${Site.DefaultDomain}"}
+  Flow: {Value: !Ref AlertFlow}

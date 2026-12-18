@@ -1,6 +1,6 @@
 // Demo data source. It behaves like the real home, using levels recorded in our
 // 17 Dec test (web/replay.json): the empty room for quiet times, walking for movement.
-// Made-up names only. Same functions as aws.ts will have (see DataSource in types.ts).
+// Made-up names only. Same functions as aws.ts (see DataSource in types.ts).
 
 import type { Alert, DataSource, Family, HomeEvent, Live, State } from "./types";
 import { isoAt, isoNow } from "./time";
@@ -15,6 +15,7 @@ const NEIGHBOUR = "Sharma Aunty (next door)";
 let phase: State = "quiet";
 let phaseEndsAt = 0; // when "checking" turns into movement, or movement fades out (0 = keeps going)
 let armed = true;
+let automatic = true;
 let pausedUntil = 0; // "Expecting someone" pause
 let alert: Alert | null = null;
 let step = 0;
@@ -40,7 +41,8 @@ function finishAlert(status: Alert["status"]) {
   if (!alert) return;
   const id = alert.id;
   setAlert({ ...alert, status });
-  setTimeout(() => alert?.id === id && setAlert(null), 8_000);
+  const seen = status === "alarm" ? 60_000 : 8_000; // an alarm can still be stopped with "It was us"
+  setTimeout(() => alert?.id === id && alert.status === status && setAlert(null), seen);
 }
 
 function soundAlarm() {
@@ -90,6 +92,7 @@ function makeLive(): Live {
     },
     distanceCm,
     mode: armed ? "away" : "home",
+    setMode: automatic ? "auto" : armed ? "away" : "home",
     learning: false,
     doorway: phase === "checking" ? "crossed" : "clear",
     alert: alert?.status === "waiting" ? "asking" : alert?.status === "alarm" ? "alarm" : "none",
@@ -151,7 +154,12 @@ export const mock: DataSource = {
   },
 
   async answerAlert(id, answer) {
-    if (alert?.id !== id || alert.status !== "waiting") return;
+    if (alert?.id !== id) return;
+    if (alert.status === "alarm" && answer === "yes") {
+      addEvent("answered_yes", "Family said: it was us. Alarm stopped.");
+      finishAlert("family");
+    }
+    if (alert.status !== "waiting") return;
     if (answer === "yes") {
       addEvent("answered_yes", "Family said: it is one of us. No alarm.");
       finishAlert("family");
@@ -164,12 +172,20 @@ export const mock: DataSource = {
 
   async setArmed(on) {
     armed = on;
+    automatic = false;
     pausedUntil = 0;
     addEvent(on ? "armed" : "disarmed", on ? "Guard turned on" : "Guard turned off");
     if (!on && alert?.status === "waiting") {
       finishAlert("cancelled");
       phaseEndsAt = Date.now() + AFTER_ANSWER_MS;
     }
+  },
+
+  async setAutomatic() {
+    automatic = true;
+    if (armed) return;
+    armed = true; // everyone is away in the demo
+    addEvent("armed", "Guard is automatic again: everyone is away, so it is on");
   },
 
   async expectSomeone(minutes) {

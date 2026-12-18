@@ -19,6 +19,7 @@ export interface Live {
   };
   distanceCm: number | null; // raw sensor value, only for our own tests: not reliable on clothes, so do not show it
   mode: Mode;
+  setMode?: Mode | "auto"; // what the family chose; "auto" = follows the family phones
   learning: boolean; // learning what the empty room looks like, about 15 s
   doorway: "clear" | "crossed" | null; // the sensor across the door; null while learning
   alert: "none" | "asking" | "alarm";
@@ -52,6 +53,7 @@ export interface Alert {
   startedAt: string;
   deadline: string; // 2 minutes after startedAt when away, 1 minute at night: always use this
   status: "waiting" | "family" | "alarm" | "cancelled";
+  text?: string; // the question
 }
 
 export interface Person {
@@ -65,7 +67,7 @@ export interface Family {
   neighbour: string;
 }
 
-// Every data source (mock.ts now, aws.ts later) must provide exactly these functions.
+// Every data source (mock.ts and aws.ts) must provide exactly these functions.
 export interface DataSource {
   subscribeLive(onLive: (l: Live) => void): () => void; // returns unsubscribe
   getEvents(): Promise<HomeEvent[]>;
@@ -73,6 +75,7 @@ export interface DataSource {
   subscribeAlerts(onAlert: (a: Alert | null) => void): () => void;
   answerAlert(id: string, answer: "yes" | "no"): Promise<void>;
   setArmed(on: boolean): Promise<void>;
+  setAutomatic(): Promise<void>; // guard on when all family phones leave, off when one is back
   expectSomeone(minutes: number): Promise<void>;
   simulateMovement(): Promise<void>;
   getFamily(): Promise<Family>;

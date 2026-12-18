@@ -116,3 +116,32 @@ h1, h2, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---- the question over the whole app ---- */
+.ask {
+  position: fixed; inset: 0; z-index: 20; overflow-y: auto; outline: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 14px;
+  padding: 24px max(20px, calc(50vw - 240px)); padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  background: radial-gradient(circle at 50% 25%, #4a1213, var(--page) 70%);
+}
+.ask h1 { font-size: 28px; line-height: 1.2; text-align: center; }
+.ask-ring {
+  flex: none; width: 168px; height: 168px; border-radius: 50%; padding: 10px;
+  background: conic-gradient(var(--move) calc(var(--left) * 360deg), var(--line) 0);
+}
+.ask-ring > div {
+  width: 100%; height: 100%; border-radius: 50%; background: var(--page);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.ask-ring b { font-size: 34px; }
+.ask .btn { flex: none; text-decoration: none; }
+.btn.yes, .btn.yes:hover:not(:disabled) { background: #087a19; border-color: var(--quiet); color: #fff; }
+.btn.no, .btn.no:hover:not(:disabled) { background: #b32a2b; border-color: var(--move); color: #fff; }
+.problem { color: var(--tone); font-size: 15px; }
+
+.login label { display: block; margin-top: 12px; font-weight: 600; }
+.login input {
+  display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px;
+  font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 10px;
+}
+.login .problem { margin-top: 12px; }

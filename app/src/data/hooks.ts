@@ -52,7 +52,7 @@ export function useHome(): HomeData {
 export function useEvents(refreshMs = 3_000) {
   const [events, setEvents] = useState<HomeEvent[]>([]);
   useEffect(() => {
-    const load = () => api.getEvents().then(setEvents);
+    const load = () => api.getEvents().then(setEvents).catch(() => {}); // no internet: keep the old list
     load();
     const t = setInterval(load, refreshMs);
     return () => clearInterval(t);
