@@ -1,1 +1,6 @@
-idf_component_register(SRCS main.c detect.c guard.c INCLUDE_DIRS . ../../common $ENV{KG_PRIVATE})
+idf_component_register(SRCS main.c detect.c guard.c presence.c INCLUDE_DIRS . ../../common $ENV{KG_PRIVATE})
+set(phones $ENV{KG_PRIVATE}/family_phones.h)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${phones})
+if(EXISTS ${phones})
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE HAVE_FAMILY_PHONES)
+endif()

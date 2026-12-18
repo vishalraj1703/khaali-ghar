@@ -1,0 +1,15 @@
+{
+  "source": "arp",
+  "router": {
+    "address": "192.168.1.1",
+    "user": "admin",
+    "password": "ONLY-NEEDED-FOR-SOURCE-ROUTER"
+  },
+  "family": {
+    "Asha": ["02:00:00:00:00:01"],
+    "Ravi": ["02:00:00:00:00:02", "02:00:00:00:00:03"]
+  },
+  "household": {
+    "00:11:22:33:44:55": "TV"
+  }
+}

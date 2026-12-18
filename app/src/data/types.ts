@@ -2,6 +2,7 @@
 // Do not rename anything here without telling the whole team.
 
 export type State = "quiet" | "checking" | "movement";
+export type Mode = "away" | "home" | "night"; // who is home; only "home" never asks
 
 // Sent by the home device about once a second.
 export interface Live {
@@ -16,7 +17,11 @@ export interface Live {
     A?: { ok: boolean; level: number }; // Board A to Board B
     R?: { ok: boolean; level: number }; // home router to Board B
   };
-  distanceCm: number | null; // ultrasonic distance, null if nothing in front of it
+  distanceCm: number | null; // raw sensor value, only for our own tests: not reliable on clothes, so do not show it
+  mode: Mode;
+  learning: boolean; // learning what the empty room looks like, about 15 s
+  doorway: "clear" | "crossed" | null; // the sensor across the door; null while learning
+  alert: "none" | "asking" | "alarm";
 }
 
 export type EventKind =
@@ -45,7 +50,7 @@ export interface HomeEvent {
 export interface Alert {
   id: string;
   startedAt: string;
-  deadline: string; // startedAt + 2 minutes
+  deadline: string; // 2 minutes after startedAt when away, 1 minute at night: always use this
   status: "waiting" | "family" | "alarm" | "cancelled";
 }
 

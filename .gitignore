@@ -13,3 +13,5 @@ sdkconfig.old
 # private room photos and shop product photos
 /*.png
 wifi_secret.h
+presence.json
+family_phones.h

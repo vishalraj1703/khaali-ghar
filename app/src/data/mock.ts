@@ -89,6 +89,10 @@ function makeLive(): Live {
       R: { ok: true, level: round(level * (0.8 + Math.random() * 0.4)) }, // router line reacts a bit differently
     },
     distanceCm,
+    mode: armed ? "away" : "home",
+    learning: false,
+    doorway: phase === "checking" ? "crossed" : "clear",
+    alert: alert?.status === "waiting" ? "asking" : alert?.status === "alarm" ? "alarm" : "none",
   };
 }
 

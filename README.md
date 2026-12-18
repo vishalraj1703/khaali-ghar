@@ -14,9 +14,12 @@ Built for Winter Hacks 2026 by team hoho_coders.
 | Both boards on home WiFi | Working |
 | Buzzer and distance sensor on Board B | Wired and tested |
 | Activity view, replaying the first recording | Working |
-| Detection running on the board itself | Written and running on Board B; matches the tested rule on all test 3 recordings; live room test still to do |
-| Alerts through AWS and Telegram | Telegram started (branch `telegram`); AWS not started |
-| Live web app | Started (branch `app`) |
+| Detection running on the board itself | Working. 18 Dec: 4 of 4 entries seen, none false in one minute of empty room. 30-minute empty test still to do |
+| Doorway sensor (the distance sensor, looking across the door) | Working. 4 of 4 entries seen in the same test |
+| Away, Home and Night modes, and the local alarm | Working on the board with test commands; 22 logic cases pass on a PC; Night not tried at night yet |
+| Who is home, from the phones on the WiFi | Runs on the board; tested with a laptop, real phones still to do |
+| Phone app | Sign-in page, demo and Home screen work; other screens being built; not connected to AWS yet |
+| Alerts through AWS and Telegram | Not started |
 
 ## How the sensing works
 

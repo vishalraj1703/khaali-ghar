@@ -6,7 +6,8 @@
 #include "freertos/semphr.h"
 
 #define NSUB 32              // subcarriers used per link
-#define RING 640             // packets kept per link (6.4 s at 100 per second)
+#define MERGE_US 16000       // packets closer than this are averaged into one, to save memory (checked on the test 3 recordings)
+#define RING 336             // merged packets kept per link, at least 5.3 s
 #define N 300                // 5 s at 60 samples a second
 #define LEARN_STEPS 30       // 15 s of decisions to learn the empty room
 #define SLOW_X 2.0f
@@ -17,6 +18,7 @@ typedef struct {
     float msum[192];
     uint8_t idx[NSUB];
     int head, count;
+    float acc[NSUB]; int64_t acc_t, last_t; int nacc;   // packets being merged
     int64_t t[RING];
     uint16_t v[RING][NSUB];              // amplitude / packet mean, times 10000
     float learn_s[LEARN_STEPS], learn_f[LEARN_STEPS];
@@ -72,9 +74,15 @@ void det_push(int link, int64_t t_us, const int8_t *buf, int len)
     for (int i = 0; i < nsc; i++) if (b->msum[i] / 100 > 0) { mean += amp[i]; cnt++; }
     mean = cnt ? mean / cnt : 1;
     if (mean <= 0) { xSemaphoreGive(mu); return; }
-    int h = b->head; b->t[h] = t_us;
-    for (int k = 0; k < b->nsub; k++) { float x = amp[b->idx[k]] / mean * 10000; b->v[h][k] = x > 65535 ? 65535 : (uint16_t)x; }
-    b->head = (h + 1) % RING; if (b->count < RING) b->count++;
+    if (b->nacc && t_us - b->acc_t >= MERGE_US) {        // the merged packet is complete: store it
+        int h = b->head; b->t[h] = b->acc_t + (b->last_t - b->acc_t) / 2;
+        for (int k = 0; k < b->nsub; k++) { float x = b->acc[k] / b->nacc * 10000; b->v[h][k] = x > 65535 ? 65535 : (uint16_t)x; b->acc[k] = 0; }
+        b->head = (h + 1) % RING; if (b->count < RING) b->count++;
+        b->nacc = 0;
+    }
+    if (!b->nacc) b->acc_t = t_us;
+    b->last_t = t_us; b->nacc++;
+    for (int k = 0; k < b->nsub; k++) b->acc[k] += amp[b->idx[k]] / mean;
     xSemaphoreGive(mu);
 }
 

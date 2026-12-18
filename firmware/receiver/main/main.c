@@ -15,6 +15,7 @@
 #include "esp_timer.h"
 #include "detect.h"
 #include "guard.h"
+#include "presence.h"
 #include "esp_netif_sntp.h"
 #include "nvs.h"
 #include <time.h>
@@ -30,7 +31,7 @@ static volatile int s_door = -1;       // doorway: -1 learning, 0 clear, 1 cross
 static volatile bool s_door_learn = true;
 static guard_t s_guard;                // only the decide task touches it; others send one-letter commands
 static QueueHandle_t s_cmd;
-static volatile int s_family = -1;     // set by the phone detection: 1 a family phone is home, 0 all left, -1 not known
+static volatile int s_family = -2;     // test commands o and p: 1 home, 0 all left; -2 = use the real phones (presence.c)
 static volatile bool s_siren;
 static TaskHandle_t s_buzzer;
 
@@ -127,7 +128,7 @@ static void ultrasonic(void *arg)
 
 // One-letter commands from the laptop; the cloud will use the same ones.
 // Guard: x automatic, a away, h home, n night, l learn now | answer: y yes, j no, e expecting someone (1 hour)
-// Phones (for tests): o family phone home, p all left | tools: r/q raw on/off, u/v distances on/off, b beep
+// Phones (for tests): o pretend home, p pretend all left, w use the real phones | tools: r/q raw on/off, u/v distances on/off, b beep
 static void commands(void *arg)
 {
     uint8_t c;
@@ -182,6 +183,7 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
             else if (c == 'y' || c == 'j') guard_answer(&s_guard, c == 'y', ms);
             else if (c == 'e') guard_pause(&s_guard, 60, ms);
             else if (c == 'o' || c == 'p') s_family = c == 'o';
+            else if (c == 'w') s_family = -2;
         }
         if (s_guard.learn) { s_guard.learn = false; det_relearn(); s_door_learn = true; printf("S,learning\n"); }
         det_step(t0, &d);
@@ -191,7 +193,7 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         else if (moving) { calm = d.run ? 0 : calm + 1; if (calm >= 10) moving = false; }
 
         time_t now = time(NULL); struct tm l; localtime_r(&now, &l);
-        in = (guard_in_t){.ms = ms, .minute = l.tm_year < 126 ? -1 : l.tm_hour * 60 + l.tm_min, .family_home = s_family,
+        in = (guard_in_t){.ms = ms, .minute = l.tm_year < 126 ? -1 : l.tm_hour * 60 + l.tm_min, .family_home = s_family == -2 ? presence_family_home() : s_family,
                           .ready = !d.learning_left, .person = d.run > 0, .moving = moving, .door = s_door == 1};
         guard_step(&s_guard, &in);
         s_siren = s_guard.alert == ALERT_ALARM;
@@ -213,6 +215,7 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
                "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s,\"doorway\":%s,\"alert\":\"%s\"}\n",
                ts, (unsigned long)(ms / 1000), s_guard.mode == MODE_HOME ? "false" : "true", MODES[s_guard.mode], MODES[s_guard.set], state, d.level,
                learning ? "true" : "false", links, dist, s_door < 0 ? "null" : s_door ? "\"crossed\"" : "\"clear\"", ALERTS[s_guard.alert]);
+        if (tick % 20 == 0) { static char fam[400]; presence_json(fam, sizeof fam); printf("P,%s\n", fam); }
     }
 }
 
@@ -248,6 +251,7 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_wifi_set_csi_rx_cb(on_csi, NULL));
     ESP_ERROR_CHECK(esp_wifi_set_csi(true));
 
+    presence_start(s_netif);
     esp_netif_ip_info_t ip;
     ESP_ERROR_CHECK(esp_netif_get_ip_info(s_netif, &ip));
     esp_ping_config_t p = ESP_PING_DEFAULT_CONFIG();
