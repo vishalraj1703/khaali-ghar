@@ -1,0 +1,16 @@
+{
+  "source": "arp",
+  "router": {
+    "address": "192.168.1.1",
+    "user": "admin",
+    "password": "ONLY-NEEDED-FOR-SOURCE-ROUTER"
+  },
+  "family": {
+    "Prad":[ "5a:b2:b8:a5:30:ee" ],
+    "Asha": ["02:00:00:00:00:01"],
+    "Ravi": ["02:00:00:00:00:02", "02:00:00:00:00:03"]
+  },
+  "household": {
+    "00:11:22:33:44:55": "TV"
+  }
+}
