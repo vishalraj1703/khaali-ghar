@@ -1,0 +1,61 @@
+// React hooks on top of api.ts. useHome() is called once in App and passed to the screens.
+
+import { useEffect, useState } from "react";
+import * as api from "./api";
+import type { Alert, HomeEvent, Live } from "./types";
+import { isDemo } from "./mode";
+
+const OFFLINE_AFTER_MS = 15_000; // live mode: no update for 15 s = "Device offline"
+const GRAPH_SECONDS = 60;
+
+export interface HomeData {
+  live: Live | null;
+  recent: number[]; // movement level, one per second, last 60 seconds
+  offline: boolean;
+  alert: Alert | null;
+}
+
+// Current time, updated every `ms`. Used for countdowns and the offline check.
+export function useNow(ms = 1_000) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+export function useHome(): HomeData {
+  const [live, setLive] = useState<Live | null>(null);
+  const [recent, setRecent] = useState<number[]>([]);
+  const [lastUpdate, setLastUpdate] = useState(Date.now); // starts when we begin waiting
+  const [alert, setAlert] = useState<Alert | null>(null);
+  const now = useNow();
+
+  useEffect(
+    () =>
+      api.subscribeLive((l) => {
+        setLive(l);
+        setLastUpdate(Date.now());
+        setRecent((r) => [...r, l.level].slice(-GRAPH_SECONDS));
+      }),
+    [],
+  );
+  useEffect(() => api.subscribeAlerts(setAlert), []);
+
+  // The demo never looks offline. Live: offline if the device says so or goes silent.
+  const offline = !isDemo() && (now - lastUpdate > OFFLINE_AFTER_MS || live?.online === false);
+  return { live, recent, offline, alert };
+}
+
+// Past events, newest first. Refreshed every few seconds.
+export function useEvents(refreshMs = 3_000) {
+  const [events, setEvents] = useState<HomeEvent[]>([]);
+  useEffect(() => {
+    const load = () => api.getEvents().then(setEvents);
+    load();
+    const t = setInterval(load, refreshMs);
+    return () => clearInterval(t);
+  }, [refreshMs]);
+  return events;
+}
