@@ -38,7 +38,7 @@ export function History() {
   }
 
   return (
-    <>
+    <div className="col col-text">
       <div className="choice two" role="group" aria-label="What to show">
         <button aria-pressed={!onlyAlerts} onClick={() => setOnlyAlerts(false)}>
           Everything
@@ -72,6 +72,6 @@ export function History() {
         </section>
       ))}
       <p className="sub hint">History is deleted after 30 days.</p>
-    </>
+    </div>
   );
 }

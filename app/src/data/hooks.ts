@@ -1,13 +1,17 @@
 // React hooks on top of api.ts. useHome() is called once in App and passed to the screens.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import * as api from "./api";
 import type { Alert, HomeEvent, Live } from "./types";
 import type { Layout } from "../components/room3d/layout";
 import { isDemo } from "./mode";
+import recording from "./recording.json";
 
 const OFFLINE_AFTER_MS = 15_000; // live mode: no update for 15 s = "Device offline"
 const GRAPH_SECONDS = 60;
+
+// The demo starts with a minute recorded in the empty room.
+const quietMinute = Array.from({ length: GRAPH_SECONDS }, (_, i) => Math.min(1.8, recording.empty[i % recording.empty.length]));
 
 export interface HomeData {
   live: Live | null;
@@ -28,7 +32,7 @@ export function useNow(ms = 1_000) {
 
 export function useHome(): HomeData {
   const [live, setLive] = useState<Live | null>(null);
-  const [recent, setRecent] = useState<number[]>([]);
+  const [recent, setRecent] = useState<number[]>(() => (isDemo() ? quietMinute : []));
   const [lastUpdate, setLastUpdate] = useState(Date.now); // starts when we begin waiting
   const [alert, setAlert] = useState<Alert | null>(null);
   const now = useNow();
@@ -72,3 +76,14 @@ export function useEvents(refreshMs = 3_000) {
   }, [refreshMs]);
   return events;
 }
+
+// True when the screen is wide enough for two columns (laptop, large tablet).
+const wide = matchMedia("(min-width: 1000px)");
+export const useWide = () =>
+  useSyncExternalStore(
+    (f) => {
+      wide.addEventListener("change", f);
+      return () => wide.removeEventListener("change", f);
+    },
+    () => wide.matches,
+  );

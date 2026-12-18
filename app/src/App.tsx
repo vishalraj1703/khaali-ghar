@@ -13,6 +13,7 @@ import { History } from "./screens/History";
 import { Family } from "./screens/Family";
 import { Report } from "./screens/Report";
 import { How } from "./screens/How";
+import { statusOf } from "./status";
 import { AlertScreen } from "./components/AlertScreen";
 
 const TABS: { id: string; label: string; icon: IconName }[] = [
@@ -48,16 +49,26 @@ function Main() {
   const report = tab.startsWith("report/") ? decodeURIComponent(tab.slice(7)) : null; // opened from History
   const current = TABS.find((t) => t.id === (report ? "history" : tab === "setup" ? "room" : tab)) ?? TABS[0];
 
+  const index = TABS.indexOf(current);
+  const { tone } = statusOf(home);
+
+  // The 3D room is big: fetch it while nothing else is going on, so the Room tab opens at once.
+  useEffect(() => {
+    const t = setTimeout(() => void import("./components/room3d/Room3D"), 1_500);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => void scrollTo(0, 0), [tab]);
+
   return (
-    <div className="app">
+    <div className={`app tone-${tone}`}>
       {ask && <AlertScreen key={alert.id} alert={alert} onHide={() => setHidden(alert.id)} />}
       <header className="top">
         <span className="app-name">Khaali Ghar</span>
-        <span className="screen-name">{report ? "Police Report" : tab === "setup" ? "Set up your room" : current.label}</span>
+        <h1 className="screen-name">{report ? "Police Report" : tab === "setup" ? "Set up room" : current.label}</h1>
+        {isDemo() && <DemoBanner />}
       </header>
-      {isDemo() && <DemoBanner />}
 
-      <main className="screen">
+      <main className="screen" key={report ?? tab}>
         {current.id === "home" && <Home home={home} />}
         {current.id === "room" && (tab === "setup" ? <Setup home={home} /> : <Room home={home} />)}
         {current.id === "history" && (report ? <Report id={report} key={report} /> : <History />)}
@@ -65,7 +76,9 @@ function Main() {
         {current.id === "how" && <How home={home} />}
       </main>
 
-      <nav className="tabs" aria-label="Screens">
+      <nav className="tabs" aria-label="Screens" style={{ "--at": index } as React.CSSProperties}>
+        <span className="tabs-brand" aria-hidden="true">Khaali Ghar</span>
+        <i className="tabs-pill" />
         {TABS.map((t) => (
           <a key={t.id} href={`#${t.id}`} aria-current={t.id === current.id ? "page" : undefined}>
             <Icon name={t.icon} />

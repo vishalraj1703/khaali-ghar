@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { devSignIn, openDemo, openLive } from "../data/mode";
 import { config } from "../data/config";
 import { signIn } from "../data/auth";
+import { HouseSignal } from "../components/HouseSignal";
 import { Icon } from "../components/Icon";
 
 export function Login() {
@@ -38,11 +39,12 @@ export function Login() {
   return (
     <main className="login">
       <div className="brand">
-        <Icon name="home" size={44} />
+        <HouseSignal />
         <h1>Khaali Ghar</h1>
         <p>Guards your empty home. No camera, no microphone.</p>
       </div>
 
+      <div className="login-form">
       <form className="card" onSubmit={submit} key={choose ? "new" : "old"}>
         <h2>{choose ? "Choose your own password" : "Family sign-in"}</h2>
         <p className="sub">
@@ -80,6 +82,7 @@ export function Login() {
           Developer only: skip sign-in
         </button>
       )}
+      </div>
     </main>
   );
 }

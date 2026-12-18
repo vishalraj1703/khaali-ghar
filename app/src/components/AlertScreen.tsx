@@ -34,7 +34,7 @@ export function AlertScreen({ alert, onHide }: { alert: Alert; onHide: () => voi
   };
 
   return (
-    <div className="ask" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" tabIndex={-1} ref={box}>
+    <div className={`ask${alarm ? " is-alarm" : ""}`} role="alertdialog" aria-modal="true" aria-labelledby="ask-title" tabIndex={-1} ref={box}>
       <div className="ask-ring" style={{ "--left": alarm ? 1 : Math.min(1, left / total) } as React.CSSProperties}>
         <div>
           <Icon name="alert" size={40} />

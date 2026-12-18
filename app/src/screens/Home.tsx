@@ -2,18 +2,22 @@
 
 import { useState } from "react";
 import * as api from "../data/api";
-import type { HomeData } from "../data/hooks";
+import { useWide, type HomeData } from "../data/hooks";
 import { isDemo, isSignedIn, setDemo, signOut } from "../data/mode";
 import { statusOf } from "../status";
 import { clock } from "../data/time";
 import { Icon } from "../components/Icon";
 import { Switch } from "../components/Switch";
+import { HouseSignal } from "../components/HouseSignal";
+import { LiveGraph } from "../components/LiveGraph";
+import { RoomNow } from "./Room";
 import { Start } from "../components/Start";
 import { AlertBanner } from "../components/AlertBanner";
 
 export function Home({ home }: { home: HomeData }) {
   const { live, offline, alert } = home;
   const status = statusOf(home);
+  const wide = useWide();
 
   // The guard switch follows the home device. While we wait for it to confirm, say so.
   const armed = live?.armed ?? false;
@@ -32,29 +36,24 @@ export function Home({ home }: { home: HomeData }) {
 
   return (
     <>
-      <section className={`card status tone-${status.tone}`} aria-live="polite">
-        <span className="status-icon">
-          <Icon name={status.icon} size={36} />
-        </span>
-        <div>
-          <h2 className="status-title">{status.title}</h2>
-          <p className="status-detail">{status.detail}</p>
-        </div>
-      </section>
+      <div className="col">
+        <section className={`card hero tone-${status.tone}`}>
+          <HouseSignal moving={!!live && !offline && live.state !== "quiet"} strength={live ? Math.min(1, live.level / 8) : 0} off={!live || offline} />
+          <div className="hero-words" aria-live="polite">
+            <h2 className="hero-title" key={status.title}>
+              <Icon name={status.icon} size={26} /> {status.title}
+            </h2>
+            <p>{status.detail}</p>
+            <p className="sub">{offline ? "Device offline" : live ? `Device online, ${clock(live.ts)}` : "No update yet"}</p>
+          </div>
+        </section>
+        {alert && <AlertBanner alert={alert} />}
+        {!isDemo() && <Start online={!!live && !offline} />}
+        <LiveGraph recent={home.recent} off={!live || offline} />
+      </div>
 
-      {alert && <AlertBanner alert={alert} />}
-      {!isDemo() && <Start online={!!live && !offline} />}
-
-      <section className="card row">
-        <span className={`row-icon tone-${live && !offline ? "quiet" : "warn"}`}>
-          <Icon name={offline ? "wifiOff" : "wifi"} />
-        </span>
-        <div className="row-text">
-          <b>{offline ? "Device offline" : live ? "Device online" : "Connecting…"}</b>
-          <span className="sub">{live ? `Last update ${clock(live.ts)}` : "No update yet"}</span>
-        </div>
-      </section>
-
+      <div className="col">
+      {wide && <RoomNow home={home} />}
       <section className="card row">
         <span className={`row-icon tone-${armed ? "quiet" : "warn"}`}>
           <Icon name={armed ? "shield" : "shieldOff"} />
@@ -89,7 +88,7 @@ export function Home({ home }: { home: HomeData }) {
       >
         <Icon name="waves" /> Simulate movement
       </button>
-      <p className="sub hint">For the demo: pretends that something moved at home.</p>
+      <p className="sub hint">A test: pretends that something moved at home.</p>
 
       <section className="card row">
         <span className="row-icon">
@@ -106,6 +105,7 @@ export function Home({ home }: { home: HomeData }) {
           <Icon name="lock" /> Sign out
         </button>
       )}
+      </div>
     </>
   );
 }

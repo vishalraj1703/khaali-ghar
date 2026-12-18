@@ -84,6 +84,7 @@ export function Report({ id }: { id: string }) {
   const { record } = report;
   return (
     <>
+      <div className="col">
       <section className="card">
         <h2>Incident report</h2>
         <dl className="facts">
@@ -108,6 +109,9 @@ export function Report({ id }: { id: string }) {
         </div>
       </section>
 
+      </div>
+
+      <div className="col">
       <div className="noprint stack">
         <button className="btn primary big" onClick={share}>
           <Icon name="phone" /> Share report
@@ -133,6 +137,7 @@ export function Report({ id }: { id: string }) {
         The sensors notice movement. They do not show who it was. The exact time can help the police check cameras nearby and phone records.
       </p>
       <a className="btn back noprint" href="#history">Back to History</a>
+      </div>
     </>
   );
 }

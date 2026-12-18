@@ -109,6 +109,7 @@ function Editor({ start, isNew, home }: { start: Layout; isNew: boolean; home: H
 
   return (
     <>
+      <div className="col col-big">
       <section className="card">
         <h2>1. Arrange your room</h2>
         <p className="sub">{isNew ? "Start from this example. " : ""}Touch a thing and move it. Doors and windows stick to the walls.</p>
@@ -128,7 +129,14 @@ function Editor({ start, isNew, home }: { start: Layout; isNew: boolean; home: H
               <button className="btn" disabled={!item || KINDS[item.kind].onWall} onClick={() => edit(selected, item.x, item.z, (item.turn + 1) % 4)}>Turn</button>
               <button className="btn" disabled={!item || KINDS[item.kind].must} onClick={remove}>Remove</button>
             </div>
-            <p className="sub">Add</p>
+          </>
+        )}
+      </section>
+      </div>
+
+      <div className="col">
+      <section className="card" hidden={solid}>
+            <h2>Furniture and size</h2>
             <div className="chips">
               {FURNITURE.map((k) => (
                 <button key={k} disabled={layout.items.length >= MAX_ITEMS} onClick={() => add(k)}>+ {KINDS[k].name}</button>
@@ -147,8 +155,6 @@ function Editor({ start, isNew, home }: { start: Layout; isNew: boolean; home: H
                 <button key={key} className="swatch" aria-label={c.name} title={c.name} aria-pressed={layout.wall === key} style={{ background: c.main }} onClick={() => change({ ...layout, wall: key })} />
               ))}
             </div>
-          </>
-        )}
       </section>
 
       <section className="card">
@@ -173,8 +179,9 @@ function Editor({ start, isNew, home }: { start: Layout; isNew: boolean; home: H
         <p className="sub">You have one minute to leave. Then walk in once, to test it. The picture above is only a drawing, the sensing does not use it.</p>
       </section>
 
-      {note && <p className="toast" role="status">{note}</p>}
       <a className="btn" href="#room">Back to Room</a>
+      </div>
+      {note && <p className="toast" role="status" key={note}>{note}</p>}
     </>
   );
 }

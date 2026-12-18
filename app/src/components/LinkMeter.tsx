@@ -1,0 +1,51 @@
+// One WiFi link or the doorway sensor, with a bar that follows the signal.
+
+import { Icon, type IconName } from "./Icon";
+
+const full = (level: number) => Math.min(1, Math.max(0.03, Math.log(Math.max(level, 1)) / Math.log(20)));
+
+export function LinkMeter({ name, link }: { name: string; link?: { ok: boolean; level: number } }) {
+  const ok = !!link?.ok;
+  const moving = ok && link.level >= 3;
+  return (
+    <Meter
+      name={name}
+      tone={!ok ? "warn" : moving ? "move" : "quiet"}
+      icon={!ok ? "wifiOff" : moving ? "waves" : "wifi"}
+      text={!ok ? "Not heard right now" : moving ? "Disturbed: something is moving" : "Steady, like an empty room"}
+      value={ok ? `${link.level.toFixed(1)}×` : ""}
+      fill={ok ? full(link.level) : 0}
+      mark={full(3)}
+    />
+  );
+}
+
+interface MeterProps {
+  name: string;
+  tone: string;
+  icon: IconName;
+  text: string;
+  value?: string;
+  fill?: number;
+  mark?: number;
+}
+
+export function Meter({ name, tone, icon, text, value, fill, mark }: MeterProps) {
+  return (
+    <section className={`card meter tone-${tone}`}>
+      <span className={`row-icon${tone === "move" ? " shake" : ""}`}>
+        <Icon name={icon} />
+      </span>
+      <div className="row-text">
+        <b>{name}</b>
+        <span className="sub">{text}</span>
+      </div>
+      {value && <b className="num meter-value">{value}</b>}
+      {fill !== undefined && (
+        <span className="meter-bar" style={{ "--mark": mark } as React.CSSProperties}>
+          <i style={{ transform: `scaleX(${fill})` }} />
+        </span>
+      )}
+    </section>
+  );
+}

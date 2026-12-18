@@ -11,6 +11,12 @@ const MODE = "kg-mode"; // "demo" | "live" | missing = show the sign-in screen
 
 export const isSignedIn = () => hasLogin() || (import.meta.env.DEV && localStorage.getItem(SIGNED_IN) === "1");
 
+// A link that ends with ?demo opens the demo at once, without the sign-in screen.
+if (new URLSearchParams(location.search).has("demo")) {
+  localStorage.setItem(MODE, "demo");
+  history.replaceState(null, "", location.pathname + location.hash);
+}
+
 // Show the app (not the sign-in screen) once someone signed in or chose the demo.
 export const hasChosen = () => isSignedIn() || localStorage.getItem(MODE) === "demo";
 

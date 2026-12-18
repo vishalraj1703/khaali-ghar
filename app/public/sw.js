@@ -2,7 +2,7 @@
 // Pages: network first, saved copy if offline. Other files: saved copy first.
 // Only files from this app are saved; data from AWS (another address) is never saved.
 
-const CACHE = "khaali-ghar-v1";
+const CACHE = "khaali-ghar-v2";
 const START = ["./", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {

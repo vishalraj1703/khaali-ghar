@@ -52,7 +52,7 @@ export function createScene(host: HTMLElement, layout: Layout, onLost: (lost: bo
   const LIGHT = { ...TONES, move: TONES.move.clone().multiply(new Color(1, 0.35, 0.35)) };
 
   const scene = new Scene();
-  scene.background = new Color("#101112");
+  scene.background = new Color("#0e1b1e");
   const camera = new PerspectiveCamera(24, 1, 1, 250);
   const room = buildRoom(layout);
   const [W, D] = [layout.w * UNIT, layout.d * UNIT];
@@ -199,6 +199,20 @@ export function createScene(host: HTMLElement, layout: Layout, onLost: (lost: bo
   let frame = 0;
   let last = 0;
   let onScreen = false;
+  // On a slow phone: fewer pixels instead of a jumpy picture. Counts the frames the screen could not give us in time.
+  let sharp = Math.min(devicePixelRatio, 2);
+  let [count, since] = [0, 0];
+  function keepSmooth(now: number) {
+    if (!since || now - since > 4000) [count, since] = [0, now]; // just started, or was asleep
+    if (++count < 40) return;
+    const each = (now - since) / count;
+    [count, since] = [0, now];
+    if (each > 45 && sharp > 1) {
+      sharp = Math.max(1, sharp * 0.75);
+      renderer.setPixelRatio(sharp);
+      renderer.setSize(width, height, false);
+    }
+  }
   function loop(now: number) {
     frame = requestAnimationFrame(loop);
     const calm = !dragging && view?.tone !== "move";
@@ -206,6 +220,7 @@ export function createScene(host: HTMLElement, layout: Layout, onLost: (lost: bo
     const dt = MathUtils.clamp((now - last) / 1000, 0, 0.5);
     last = now;
     draw(dt);
+    keepSmooth(now);
   }
   function wake() {
     const run = onScreen && !document.hidden;

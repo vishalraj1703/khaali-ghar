@@ -52,6 +52,7 @@ export function Family({ home }: { home: HomeData }) {
 
   return (
     <>
+      <div className="col">
       <section className="card">
         <h2>Who is home</h2>
         {family && family.people.length === 0 && <p className="sub">No family phones are added yet.</p>}
@@ -74,23 +75,6 @@ export function Family({ home }: { home: HomeData }) {
         <p className="sub">We only check if a phone is on the home WiFi. We never see where you are.</p>
       </section>
 
-      {family?.devices?.devices !== undefined && (
-        <section className="card">
-          <h2>Other devices on your WiFi</h2>
-          <p>
-            {family.devices.unknown === undefined || family.devices.unknown < 0
-              ? "Is everything on your WiFi yours now? Then we tell you when a new device joins."
-              : family.devices.unknown
-                ? `${family.devices.unknown} new ${family.devices.unknown === 1 ? "device" : "devices"} we don't know. Maybe a guest.`
-                : "No unknown devices."}
-          </p>
-          <button className="btn back" disabled={!ready} onClick={() => run(api.learnDevices, "Saved. We tell you when a new device joins.")}>
-            These are all ours
-          </button>
-          <p className="sub">Only information, it never sounds the alarm. A phone that does not join your WiFi is not seen.</p>
-        </section>
-      )}
-
       <section className="card">
         <h2>Guard</h2>
         <div className="choice three" role="group" aria-label="Guard">
@@ -111,6 +95,9 @@ export function Family({ home }: { home: HomeData }) {
         <p className="sub">{modes.find((m) => m.id === chosen)?.text ?? "Shown once home is online."}</p>
       </section>
 
+      </div>
+
+      <div className="col">
       <section className="card">
         <h2>Expecting someone?</h2>
         <p className="sub">A guest, the maid or a delivery: we won't ask or sound the buzzer during this time.</p>
@@ -127,10 +114,21 @@ export function Family({ home }: { home: HomeData }) {
         </div>
       </section>
 
-      {note && (
-        <p className="toast" role="status">
-          {note}
-        </p>
+      {family?.devices?.devices !== undefined && (
+        <section className="card">
+          <h2>Other devices on your WiFi</h2>
+          <p>
+            {family.devices.unknown === undefined || family.devices.unknown < 0
+              ? "Is everything on your WiFi yours now? Then we tell you when a new device joins."
+              : family.devices.unknown
+                ? `${family.devices.unknown} new ${family.devices.unknown === 1 ? "device" : "devices"} we don't know. Maybe a guest.`
+                : "No unknown devices."}
+          </p>
+          <button className="btn back" disabled={!ready} onClick={() => run(api.learnDevices, "Saved. We tell you when a new device joins.")}>
+            These are all ours
+          </button>
+          <p className="sub">Only information, it never sounds the alarm. A phone that does not join your WiFi is not seen.</p>
+        </section>
       )}
 
       <section className="card row">
@@ -143,6 +141,13 @@ export function Family({ home }: { home: HomeData }) {
           <span className="sub">Told only when the alarm is on. They check from outside and never go in.</span>
         </div>
       </section>
+      </div>
+
+      {note && (
+        <p className="toast" role="status">
+          {note}
+        </p>
+      )}
     </>
   );
 }

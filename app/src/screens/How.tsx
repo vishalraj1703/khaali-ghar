@@ -23,6 +23,7 @@ export function How({ home }: { home: HomeData }) {
 
   return (
     <>
+      <div className="col col-big">
       {isDemo() && <p className="sub hint">In the demo these steps are played on your phone. Try "Simulate movement" on Home, then come back here.</p>}
       <ol className="flow">
         {steps.map((s) => (
@@ -39,6 +40,9 @@ export function How({ home }: { home: HomeData }) {
           </li>
         ))}
       </ol>
+      </div>
+
+      <div className="col">
       <section className="card">
         <h2>What it cannot do</h2>
         <ul className="plain sub">
@@ -52,6 +56,7 @@ export function How({ home }: { home: HomeData }) {
         <h2>What it never does</h2>
         <p className="sub">No camera and no microphone. It never reads your WiFi messages, it only measures how the signal changes.</p>
       </section>
+      </div>
     </>
   );
 }

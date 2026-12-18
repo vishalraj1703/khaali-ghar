@@ -1,13 +1,13 @@
 /* Live room in 3D. Colours come from :root in index.css. */
-.r3d { width: 100%; max-width: 560px; margin: 0 auto; }
+.r3d { width: 100%; margin: 0; }
 .r3d-stage {
   position: relative; overflow: hidden; aspect-ratio: 1 / 1.02;
-  background: #101112; border-radius: 14px;
+  background: #0e1b1e; border-radius: 22px;
 }
 .r3d-host { position: absolute; inset: 40px 0 0; } /* the line on top is for the state in words */
 .r3d-host canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 .r3d-host canvas:active { cursor: grabbing; }
-.r3d figcaption { margin-top: 8px; text-align: center; color: var(--mut); font-size: 14px; line-height: 1.35; }
+.r3d figcaption { margin-top: 8px; text-align: center; color: var(--mut); font-size: 15px; line-height: 1.35; }
 
 .r3d-quiet { --r3d: var(--quiet); }
 .r3d-warn { --r3d: var(--warn); }
@@ -37,10 +37,10 @@
 }
 
 /* ---- the room from above ---- */
-.plan { display: block; width: 100%; background: #101112; border-radius: 12px; }
+.plan { display: block; width: 100%; background: #0e1b1e; border-radius: 12px; }
 .r3d-stage > .plan { position: absolute; inset: 40px 0 0; height: calc(100% - 40px); }
-.plan text { fill: var(--ink); font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: #101112; stroke-width: 0.04px; pointer-events: none; user-select: none; }
-.plan-wall { fill: #1b1c1e; stroke: var(--r3d); stroke-width: 0.05; }
+.plan text { fill: var(--ink); font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: #0e1b1e; stroke-width: 0.04px; pointer-events: none; user-select: none; }
+.plan-wall { fill: #122124; stroke: var(--r3d); stroke-width: 0.05; }
 .plan-box { fill: var(--raised); stroke: #6a6a6a; stroke-width: 0.015; }
 .plan-detail { fill: none; stroke: #6a6a6a; stroke-width: 0.015; }
 .plan-reach { fill: transparent; }
@@ -53,4 +53,11 @@
 .r3d-drawing {
   position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px;
   background: rgb(11 11 11 / 0.8); color: #9fe9ff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none;
+}
+
+@media (min-width: 1000px) {
+  .r3d-stage { aspect-ratio: 16 / 11; }
+  .col-big .r3d-stage { aspect-ratio: 4 / 3; max-height: calc(100dvh - 250px); min-height: 360px; width: 100%; }
+  .r3d-state { left: 18px; top: 18px; font-size: 18px; }
+  .r3d-label { font-size: 15px; }
 }
