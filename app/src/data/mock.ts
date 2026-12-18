@@ -2,7 +2,7 @@
 // 17 Dec test (web/replay.json): the empty room for quiet times, walking for movement.
 // Made-up names only. Same functions as aws.ts (see DataSource in types.ts).
 
-import type { Alert, DataSource, Family, HomeEvent, Live, State } from "./types";
+import type { Alert, DataSource, Family, HomeEvent, Live, Report, State } from "./types";
 import { isoAt, isoNow } from "./time";
 import recording from "./recording.json"; // { empty: number[], walking: number[] }, 1 per second, 1 = empty room
 
@@ -27,8 +27,8 @@ const alertListeners = new Set<(a: Alert | null) => void>();
 const events: HomeEvent[] = sampleHistory(); // newest first
 let nextId = 1;
 
-function addEvent(kind: HomeEvent["kind"], text: string) {
-  events.unshift({ id: `e${nextId++}`, ts: isoNow(), kind, text });
+function addEvent(kind: HomeEvent["kind"], text: string, id = `e${nextId++}`) {
+  events.unshift({ id, ts: isoNow(), kind, text });
 }
 
 function setAlert(a: Alert | null) {
@@ -61,8 +61,9 @@ function startMovement() {
   }
   phaseEndsAt = 0; // keeps going until someone answers
   const now = Date.now();
-  addEvent("alert_sent", "Asked the family: Is it one of you?");
-  setAlert({ id: `a${now}`, startedAt: isoAt(now), deadline: isoAt(now + ASK_MS), status: "waiting" });
+  const text = "Someone came in and no family phone is here. Is it one of you?";
+  addEvent("alert_sent", text, `a${now}`);
+  setAlert({ id: `a${now}`, text, startedAt: isoAt(now), deadline: isoAt(now + ASK_MS), status: "waiting" });
 }
 
 // ---- the once-a-second heartbeat ----
@@ -96,6 +97,7 @@ function makeLive(): Live {
     learning: false,
     doorway: phase === "checking" ? "crossed" : "clear",
     alert: alert?.status === "waiting" ? "asking" : alert?.status === "alarm" ? "alarm" : "none",
+    familyHome: false, // everyone is away in the demo
   };
 }
 
@@ -111,6 +113,9 @@ function tick() {
   else if (phase === "movement" && phaseEndsAt && now >= phaseEndsAt) {
     phase = "quiet";
     phaseEndsAt = 0;
+    const from = events.find((e) => e.kind === "movement");
+    const s = from ? Math.round((now - Date.parse(from.ts)) / 1000) : 0;
+    addEvent("movement_end", `Movement stopped. It lasted ${s < 90 ? `${s} seconds` : `${Math.round(s / 60)} minutes`}`);
   }
   if (alert?.status === "waiting" && now >= Date.parse(alert.deadline)) {
     addEvent("no_answer", "No answer within 2 minutes");
@@ -216,7 +221,27 @@ export const mock: DataSource = {
         { name: "Kabir", home: false, lastSeen: twoDaysAgo },
       ],
       neighbour: NEIGHBOUR,
+      devices: { devices: 7, unknown: 0 },
     };
+  },
+
+  async learnDevices() {},
+
+  // The same steps as cloud/src/home.py: each fingerprint is made from the event and the fingerprint before it.
+  async getReport(id): Promise<Report> {
+    const list = [...events].reverse();
+    const at = list.findIndex((e) => e.id === id);
+    if (at < 0) throw new Error("no such alert");
+    const next = list.findIndex((e, i) => i > at && e.kind === "alert_sent");
+    const t = Date.parse(list[at].ts);
+    const mine = list.filter((e, i) => Date.parse(e.ts) >= t - 60_000 && Date.parse(e.ts) < t + 30 * 60_000 && (next < 0 || i < next));
+    let fingerprint = "start";
+    for (const e of mine) {
+      const bytes = new TextEncoder().encode(JSON.stringify({ ...e, prev: fingerprint }));
+      const hash = crypto.subtle ? new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)) : new Uint8Array(32);
+      fingerprint = [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+    return { id, why: "door", family: "none", fingerprint, events: mine, record: { ok: true, problem: null, locked: mine.length, total: mine.length, checkedAt: isoNow() } };
   },
 };
 

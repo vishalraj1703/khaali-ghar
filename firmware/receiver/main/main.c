@@ -54,6 +54,16 @@ static void on_csi(void *ctx, wifi_csi_info_t *i)   // runs in the WiFi task, so
     if (xQueueSend(s_q, &s, 0) != pdTRUE) s_dropped++;
 }
 
+// Phones that look for WiFi send "probe requests", even if they never join ours. We only count them and note the
+// strongest one; no address is kept or sent. A measurement for now (printed in the S line), not part of the alarm.
+static volatile int s_probes, s_probe_best = -127;
+static void on_packet(void *buf, wifi_promiscuous_pkt_type_t type)
+{
+    const wifi_promiscuous_pkt_t *p = buf;
+    if (type != WIFI_PKT_MGMT || p->payload[0] != 0x40) return;
+    s_probes++; if (p->rx_ctrl.rssi > s_probe_best) s_probe_best = p->rx_ctrl.rssi;
+}
+
 static void printer(void *arg)   // feeds every packet to the detector, and prints it if raw output is on
 {
     static sample_t s;
@@ -169,14 +179,15 @@ static void iso_time(char *out, size_t n)   // "2026-12-18T21:42:05+05:30", or e
 static void on_event(const char *kind, const char *text)
 {
     static uint32_t boot; static int n; static char alert[24];
-    char ts[32], id[24], msg[360], more[64] = ""; iso_time(ts, sizeof ts);
+    char ts[32], id[24], msg[400], more[96] = ""; iso_time(ts, sizeof ts);
     if (!boot) boot = esp_random() | 1;
     snprintf(id, sizeof id, "b%08lx-%d", (unsigned long)boot, ++n);
     bool asks = !strcmp(kind, "alert_sent");
     if (asks) {
         strcpy(alert, id);
-        snprintf(more, sizeof more, ",\"wait\":%d,\"why\":\"%s\"", (int)((s_guard.deadline - (uint32_t)(esp_timer_get_time() / 1000) + 500) / 1000),
-                 s_guard.family_check ? "check" : s_guard.by_door ? "door" : "movement");
+        snprintf(more, sizeof more, ",\"wait\":%d,\"why\":\"%s\",\"family\":\"%s\"", (int)((s_guard.deadline - (uint32_t)(esp_timer_get_time() / 1000) + 500) / 1000),
+                 s_guard.family_check ? "check" : s_guard.by_door ? "door" : "movement",
+                 s_guard.fam == 1 ? "home" : s_guard.fam == 0 ? "none" : "not known");
     }
     bool about = asks || !strncmp(kind, "answered", 8) || !strcmp(kind, "no_answer") || !strcmp(kind, "alarm");
     snprintf(msg, sizeof msg, "{\"deviceId\":\"home-1\",\"id\":\"%s\",\"ts\":\"%s\",\"kind\":\"%s\",\"text\":\"%s\"%s%s%s%s}",
@@ -204,6 +215,7 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
             else if (c == 's') { sim = (ms + 8000) | 1; on_event("simulated", "Test movement started by the family"); }
             else if (c == 'o' || c == 'p') s_family = c == 'o';
             else if (c == 'w') s_family = -2;
+            else if (c == 'k') presence_learn_devices();
         }
         if (s_guard.learn) { s_guard.learn = false; det_relearn(); s_door_learn = true; printf("S,learning\n"); }
         bool came = s_guard.last_door && ms - s_guard.last_door < 10000;   // the doorway was crossed just now
@@ -220,11 +232,13 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         if (pretend) in.person = in.moving = true;
         guard_step(&s_guard, &in);
         s_siren = s_guard.alert == ALERT_ALARM;
+        if (presence_new_device()) on_event("new_device", "A device we don't know joined the home WiFi");
 
         const char *state = moving || pretend ? "movement" : d.run ? "checking" : "quiet";
         if (++tick % 2) continue;
         bool learning = d.learning_left || s_guard.learn_at;
         char links[160] = "", one[80], ts[32];
+        int fam_home = in.family_home;
         const char *names[2] = {"A", "R"};
         for (int i = 0; i < DET_LINKS; i++) {
             if (!d.link[i].ok) continue;
@@ -236,9 +250,10 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         iso_time(ts, sizeof ts);
         static char live[520];
         snprintf(live, sizeof live, "{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"up\":%lu,\"online\":true,\"armed\":%s,\"mode\":\"%s\",\"setMode\":\"%s\",\"state\":\"%s\",\"level\":%.2f,"
-               "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s,\"doorway\":%s,\"alert\":\"%s\"}",
+               "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s,\"doorway\":%s,\"alert\":\"%s\",\"familyHome\":%s}",
                ts, (unsigned long)(ms / 1000), s_guard.mode == MODE_HOME ? "false" : "true", MODES[s_guard.mode], MODES[s_guard.set], state, d.level,
-               learning ? "true" : "false", links, dist, s_door < 0 ? "null" : s_door ? "\"crossed\"" : "\"clear\"", ALERTS[s_guard.alert]);
+               learning ? "true" : "false", links, dist, s_door < 0 ? "null" : s_door ? "\"crossed\"" : "\"clear\"", ALERTS[s_guard.alert],
+               fam_home < 0 ? "null" : fam_home ? "true" : "false");
         printf("J,%s\n", live);
         cloud_live(live);
         if (tick % 20 == 0) { static char fam[400]; presence_json(fam, sizeof fam); printf("P,%s\n", fam); if (tick % 60 == 0) cloud_family(fam); }
@@ -272,6 +287,7 @@ void app_main(void)
     wifi_promiscuous_filter_t all = {.filter_mask = WIFI_PROMIS_FILTER_MASK_ALL}, ctrl = {.filter_mask = WIFI_PROMIS_CTRL_FILTER_MASK_ALL};
     ESP_ERROR_CHECK(esp_wifi_set_promiscuous_filter(&all));
     ESP_ERROR_CHECK(esp_wifi_set_promiscuous_ctrl_filter(&ctrl));
+    ESP_ERROR_CHECK(esp_wifi_set_promiscuous_rx_cb(on_packet));
     ESP_ERROR_CHECK(esp_wifi_set_promiscuous(true));   // needed to hear Board A's broadcasts in every case
     ESP_ERROR_CHECK(esp_wifi_set_csi_config(&c));
     ESP_ERROR_CHECK(esp_wifi_set_csi_rx_cb(on_csi, NULL));
@@ -292,7 +308,7 @@ void app_main(void)
         wifi_ap_record_t ap = {0};
         int up = esp_wifi_sta_get_ap_info(&ap) == ESP_OK;
         if (up) memcpy(s_router, ap.bssid, 6);
-        printf("S,up=%d,channel=%d,rssi=%d,dropped=%lu,step_ms=%d,free=%lu,aws=%d\n", up, ap.primary, ap.rssi, (unsigned long)s_dropped, s_step_ms, (unsigned long)esp_get_free_heap_size(), cloud_connected());
+        printf("S,up=%d,channel=%d,rssi=%d,dropped=%lu,step_ms=%d,free=%lu,aws=%d,probes=%d,probe_rssi=%d\n", up, ap.primary, ap.rssi, (unsigned long)s_dropped, s_step_ms, (unsigned long)esp_get_free_heap_size(), cloud_connected(), s_probes, s_probe_best); s_probes = 0; s_probe_best = -127;
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
 }

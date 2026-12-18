@@ -23,6 +23,7 @@ export interface Live {
   learning: boolean; // learning what the empty room looks like, about 15 s
   doorway: "clear" | "crossed" | null; // the sensor across the door; null while learning
   alert: "none" | "asking" | "alarm";
+  familyHome?: boolean | null; // is a family phone on the home WiFi; null = not known yet
 }
 
 export type EventKind =
@@ -39,13 +40,26 @@ export type EventKind =
   | "family_home"
   | "offline"
   | "online"
-  | "simulated";
+  | "simulated"
+  | "movement_end"
+  | "new_device";
 
 export interface HomeEvent {
   id: string;
   ts: string;
   kind: EventKind;
   text: string;
+  alertId?: string; // the question this belongs to; same as `id` for "alert_sent"
+}
+
+// One alert with everything around it, and the check of its record.
+export interface Report {
+  id: string;
+  why: "door" | "movement" | "check";
+  family: "none" | "home" | "not known"; // family phones at that moment
+  fingerprint: string;
+  events: HomeEvent[]; // oldest first
+  record: { ok: boolean; problem: string | null; locked: number; total: number; checkedAt: string };
 }
 
 export interface Alert {
@@ -65,6 +79,7 @@ export interface Person {
 export interface Family {
   people: Person[];
   neighbour: string;
+  devices?: { devices?: number; unknown?: number }; // on the home WiFi; unknown -1 = not set up yet
 }
 
 // Every data source (mock.ts and aws.ts) must provide exactly these functions.
@@ -79,4 +94,6 @@ export interface DataSource {
   expectSomeone(minutes: number): Promise<void>;
   simulateMovement(): Promise<void>;
   getFamily(): Promise<Family>;
+  getReport(alertId: string): Promise<Report>;
+  learnDevices(): Promise<void>; // everything on the home WiFi now is ours
 }

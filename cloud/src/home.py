@@ -4,7 +4,7 @@ on_event  a message from Board B: save it, and start the question when it asks f
 step      one step of the question (Step Functions calls it, see alert-flow.asl.json)
 api       the phone app, and Telegram's button presses
 """
-import hmac, json, os, time, urllib.request
+import hashlib, hmac, json, os, random, time, urllib.request
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -17,7 +17,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 KEEP_DAYS = 30
 OFFLINE_AFTER = 15            # seconds without a status
 KINDS = {"movement", "alert_sent", "answered_yes", "answered_no", "no_answer", "alarm", "neighbour_told", "armed",
-         "disarmed", "family_left", "family_home", "offline", "online", "simulated"}
+         "disarmed", "family_left", "family_home", "offline", "online", "simulated", "movement_end", "new_device"}
 
 _table = _tg = None
 
@@ -44,22 +44,112 @@ def is_live(live):
     return bool(live) and now_ms() - int(live["at"]) < OFFLINE_AFTER * 1000
 
 
-# ---- history ----
-def save_event(kind, text, at=None, event_id=None, alert_id=None):
+# ---- history: every event carries a fingerprint made from itself and the fingerprint of the event before it.
+# Changing or removing one event breaks the chain. A copy of each event also goes into locked storage (S3 Object Lock).
+FACTS = ("id", "at", "ts", "kind", "text", "alertId", "why", "family", "n", "prev")
+
+
+def fingerprint(item):
+    facts = {k: int(item[k]) if k in ("at", "n") else item[k] for k in FACTS if k in item}
+    return hashlib.sha256(json.dumps(facts, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def save_event(kind, text, at=None, event_id=None, **more):
     """Returns False if this event was already saved (messages can arrive twice)."""
     at = int(at or now_ms())
     event_id = event_id or f"c{at}-{kind}"
-    item = {"pk": DEVICE, "sk": f"EVT#{event_id}", "id": event_id, "at": at, "ts": iso(at), "kind": kind, "text": text,
-            "ttl": at // 1000 + KEEP_DAYS * 86400}
-    if alert_id:
-        item["alertId"] = alert_id
+    item = {"id": event_id, "at": at, "ts": iso(at), "kind": kind, "text": text, **{k: v for k, v in more.items() if v}}
+    db = table().meta.client
+    for attempt in range(10):                    # two events at the same moment: one waits for the other
+        head = get("CHAIN") or {"n": 0, "hash": "start"}
+        item.update(n=int(head["n"]) + 1, prev=head["hash"])
+        item["hash"] = fingerprint(item)
+        try:
+            db.transact_write_items(TransactItems=[
+                {"Put": {"TableName": table().name, "ConditionExpression": "attribute_not_exists(sk)",
+                         "Item": {"pk": DEVICE, "sk": f"EVT#{event_id}", "ttl": at // 1000 + KEEP_DAYS * 86400, **item}}},
+                {"Put": {"TableName": table().name, "ConditionExpression": "attribute_not_exists(sk) OR #h = :prev",
+                         "ExpressionAttributeNames": {"#h": "hash"}, "ExpressionAttributeValues": {":prev": head["hash"]},
+                         "Item": {"pk": DEVICE, "sk": "CHAIN", "n": item["n"], "hash": item["hash"]}}}])
+            break
+        except ClientError as e:
+            if e.response["Error"]["Code"] not in ("TransactionCanceledException", "TransactionConflictException"):
+                raise
+            if (e.response.get("CancellationReasons") or [{}])[0].get("Code") == "ConditionalCheckFailed":
+                return False
+            time.sleep(random.uniform(0.02, 0.15))
+    else:
+        raise RuntimeError("could not save the event")
+    lock_copy(item)
+    return True
+
+
+def evidence_key(item):
+    return f"{DEVICE}/{int(item['n']):08d}-{item['id']}.json"
+
+
+def lock_copy(item):
+    """The alert must go on even if this fails; the report then shows that the copy is missing."""
     try:
-        table().put_item(Item=item, ConditionExpression="attribute_not_exists(sk)")
-        return True
-    except ClientError as e:
-        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
-            return False
-        raise
+        boto3.client("s3").put_object(Bucket=os.environ["EVIDENCE"], Key=evidence_key(item), ContentType="application/json",
+                                      ChecksumAlgorithm="SHA256", Body=json.dumps(item, sort_keys=True).encode())
+    except Exception as e:
+        print("locked copy failed:", type(e).__name__)
+
+
+def locked_fingerprint(item):
+    """The fingerprint of the first locked copy. Later copies with the same name cannot replace it. None if there is none."""
+    s3, key = boto3.client("s3"), evidence_key(item)
+    old = [v for v in s3.list_object_versions(Bucket=os.environ["EVIDENCE"], Prefix=key).get("Versions", []) if v["Key"] == key]
+    if not old:
+        return None
+    first = old[-1]                              # S3 lists the newest version first
+    return fingerprint(json.loads(s3.get_object(Bucket=os.environ["EVIDENCE"], Key=key, VersionId=first["VersionId"])["Body"].read()))
+
+
+def all_events():
+    rows, more = [], {}
+    while True:
+        r = table().query(KeyConditionExpression=Key("pk").eq(DEVICE) & Key("sk").begins_with("EVT#"), ConsistentRead=True, **more)
+        rows += r["Items"]
+        if "LastEvaluatedKey" not in r:
+            return rows
+        more = {"ExclusiveStartKey": r["LastEvaluatedKey"]}
+
+
+def check_chain(rows):
+    """None if nothing was changed or removed, else what is wrong. The oldest events are deleted after 30 days, so it
+    starts at the oldest one that is left."""
+    rows = sorted(rows, key=lambda r: int(r["n"]))
+    for i, r in enumerate(rows):
+        if fingerprint(r) != r["hash"]:
+            return f"An event was changed: {r['ts']}"
+        if i and (int(r["n"]) != int(rows[i - 1]["n"]) + 1 or r["prev"] != rows[i - 1]["hash"]):
+            return f"An event is missing before {r['ts']}"
+    head = get("CHAIN")
+    if rows and (not head or head["hash"] != rows[-1]["hash"]):
+        return f"An event is missing after {rows[-1]['ts']}"
+    return None
+
+
+def report(alert_id):
+    """Everything about one alert, for the police: from a minute before the question until half an hour after it."""
+    rows = all_events()
+    ask = next((r for r in rows if r["kind"] == "alert_sent" and r["id"] == alert_id), None)
+    if not ask:
+        return None
+    t = int(ask["at"])
+    end = min([t + 30 * 60000] + [int(r["at"]) for r in rows if r["kind"] == "alert_sent" and int(r["at"]) > t])
+    mine = sorted((r for r in rows if t - 60000 <= int(r["at"]) < end), key=lambda r: (int(r["at"]), int(r["n"])))
+    wrong, locked = check_chain(rows), 0
+    for r in mine:
+        copy = locked_fingerprint(r)
+        locked += copy is not None
+        if copy is not None and copy != r["hash"]:
+            wrong = wrong or f"An event is different from its locked copy: {r['ts']}"
+    return {"id": alert_id, "why": ask.get("why", "movement"), "family": ask.get("family", "not known"), "fingerprint": mine[-1]["hash"],
+            "events": [pick(r, "id", "ts", "kind", "text", "alertId") for r in mine],
+            "record": {"ok": wrong is None, "problem": wrong, "locked": locked, "total": len(mine), "checkedAt": iso()}}
 
 
 # ---- the open question. One item, so two phones can never give two answers ----
@@ -162,7 +252,8 @@ def tell_neighbour(text):
 
 
 # ---- 1. messages from Board B ----
-MESSAGES = {"armed": "Guard is ON.", "disarmed": "Guard is OFF. Family is home.", "online": "Home device is back online."}
+MESSAGES = {"armed": "Guard is ON.", "disarmed": "Guard is OFF. Family is home.", "online": "Home device is back online.",
+            "new_device": "A device we don't know joined the home WiFi. It may be a guest. No alarm."}
 
 
 def on_event(e, _ctx=None):
@@ -183,7 +274,7 @@ def on_event(e, _ctx=None):
         table().put_item(Item={"pk": DEVICE, "sk": "ONLINE", "at": at})
         if not was_off:
             return None
-    if not save_event(kind, text, at - max(0, int(late_by(e, at) * 1000)), e.get("id"), e.get("alertId")):
+    if not save_event(kind, text, at - max(0, int(late_by(e, at) * 1000)), e.get("id"), alertId=e.get("alertId"), why=e.get("why"), family=e.get("family")):
         return None
     late = late_by(e, at)                        # saved by Board B while the internet was down
     if late > 30 and kind in ("alert_sent", "alarm"):
@@ -254,7 +345,7 @@ def step(e, _ctx=None):
         home = (telegram() or {}).get("home") or "Your neighbour"
         told = tell_neighbour(f"{home}'s home is empty and {what}. Please check from OUTSIDE. Don't go in. If anything looks wrong, call 112.")
         if told:
-            save_event("neighbour_told", "Neighbour was told: check from outside, don't go in", alert_id=aid)
+            save_event("neighbour_told", "Neighbour was told: check from outside, don't go in", alertId=aid)
         tell_family(("The home device went offline after movement. " if off else "Alarm is ON at home. ")
                     + ("Your neighbour has been told." if told else "We could NOT reach your neighbour. Please call someone nearby."), aid if not off else None)
     return None
@@ -286,10 +377,11 @@ def public_alert(a):
 def state():
     live, fam = get("LIVE"), get("FAMILY")
     if live:
-        live = {**pick(live, "deviceId", "ts", "armed", "mode", "setMode", "state", "level", "learning", "links", "distanceCm", "doorway", "alert"),
+        live = {**pick(live, "deviceId", "ts", "armed", "mode", "setMode", "state", "level", "learning", "links", "distanceCm", "doorway", "alert", "familyHome"),
                 "online": is_live(live)}
     t = telegram() or {}
     return {"live": live, "alert": public_alert(get("ALERT")), "people": (fam or {}).get("people", []),
+            "devices": pick(fam or {}, "devices", "unknown"),
             "neighbour": bool(t.get("neighbour")), "telegram": bool(t)}
 
 
@@ -301,10 +393,12 @@ def do_command(c):
         command("pause", minutes=c["pause"])
     elif c.get("simulate") is True:
         command("simulate")
+    elif c.get("ours") is True:
+        command("ours")
     else:
         return False
     a = get("ALERT")
-    if a and a["status"] == "waiting" and not c.get("simulate") and set_alert(a["id"], "cancelled", only_if="waiting"):
+    if a and a["status"] == "waiting" and ("mode" in c or "pause" in c) and set_alert(a["id"], "cancelled", only_if="waiting"):
         finish_wait(a, "stopped", "")
     return True
 
@@ -316,9 +410,12 @@ def api(e, _ctx=None):
     if route == "GET /state":
         return reply(200, state())
     if route == "GET /events":
-        rows = table().query(KeyConditionExpression=Key("pk").eq(DEVICE) & Key("sk").begins_with("EVT#"))["Items"]
+        rows = all_events()
         rows.sort(key=lambda r: int(r["at"]), reverse=True)
         return reply(200, [pick(r, "id", "ts", "kind", "text", "alertId") for r in rows[:100]])
+    if route == "GET /report/{id}":
+        r = report(e["pathParameters"]["id"])
+        return reply(200, r) if r else reply(404, {"error": "no such alert"})
     try:
         body = json.loads(e.get("body") or "{}")
         assert isinstance(body, dict)

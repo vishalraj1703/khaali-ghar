@@ -1,5 +1,6 @@
 #include "guard.h"
 #include <string.h>
+#include <stdio.h>
 
 // true if t (0 = never) was within the last n ms
 static bool within(uint32_t now, uint32_t t, uint32_t n) { return t && now - t <= n; }
@@ -83,16 +84,23 @@ void guard_step(guard_t *g, const guard_in_t *in)
 
     if (!in->ready || g->learn_at || g->learn) { g->was_moving = in->moving; return; }  // the room is not learned yet
     bool quiet = g->quiet_until && !passed(t, g->quiet_until);
-    if (in->moving && !g->was_moving && !within(t, g->seen, 60000)) { g->event("movement", "Movement at home"); }
+    if (in->moving && !g->was_moving && !within(t, g->seen, 60000)) { g->event("movement", "Movement at home"); g->episode = true; g->move_from = t; }
     if (in->moving) g->seen = NZ(t);
     g->was_moving = in->moving;
+    if (g->episode && !within(t, g->last_move, 60000)) {      // quiet for a minute: write down how long it lasted
+        char text[48]; unsigned s = (g->last_move - g->move_from) / 1000 + 1;
+        if (s < 90) snprintf(text, sizeof text, "Movement stopped. It lasted %u seconds", s);
+        else snprintf(text, sizeof text, "Movement stopped. It lasted %u minutes", (s + 30) / 60);
+        g->episode = false; g->event("movement_end", text);
+    }
 
     if (g->alert == ALERT_NONE && in->moving && !quiet) {
         bool go = g->mode == MODE_AWAY || (g->mode == MODE_NIGHT && g->entry);
         if (go) {
             g->by_door = g->entry || within(t, g->last_door, 60000); g->entry = false;
             g->alert = ALERT_ASKING; g->deadline = t + (g->mode == MODE_NIGHT ? ASK_NIGHT_MS : ASK_AWAY_MS);
-            g->event("alert_sent", g->by_door ? "Someone came in through the door. Is it one of you?" : "Movement at home. Is it one of you?");
+            if (g->fam == 0) g->event("alert_sent", g->by_door ? "Someone came in and no family phone is here. Is it one of you?" : "Movement at home and no family phone is here. Is it one of you?");
+            else g->event("alert_sent", g->by_door ? "Someone came in through the door. Is it one of you?" : "Movement at home. Is it one of you?");
         }
     } else if (g->alert == ALERT_ASKING && passed(t, g->deadline)) {
         if (g->family_check) { g->event("no_answer", "No reply. A family phone is home, so the alarm stays off"); close_alert(g); }

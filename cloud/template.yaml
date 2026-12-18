@@ -7,6 +7,7 @@ Parameters:
   AppOrigin: {Type: String, Default: "*", Description: Address of the app}
   CostEmail: {Type: String, Description: Gets a mail when the cost passes the limit}
   CostLimit: {Type: Number, Default: 5}
+  EvidenceLockDays: {Type: Number, Default: 3, Description: "Nobody, not even the account owner, can delete the locked copies before this. A real home would use 90"}
 
 Globals:
   Function:
@@ -20,7 +21,7 @@ Globals:
         TABLE: !Ref Table
         DEVICE: !Ref DeviceId
         TELEGRAM: /khaali-ghar/telegram
-        STACK: !Ref AWS::StackName
+        EVIDENCE: !Ref Evidence
 
 Resources:
   Table:
@@ -31,6 +32,17 @@ Resources:
       KeySchema: [{AttributeName: pk, KeyType: HASH}, {AttributeName: sk, KeyType: RANGE}]
       TimeToLiveSpecification: {AttributeName: ttl, Enabled: true}
       SSESpecification: {SSEEnabled: true}
+
+  Evidence:               # a copy of every event that nobody can change or delete
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain          # cannot be deleted while it is locked
+    UpdateReplacePolicy: Retain
+    Properties:
+      ObjectLockEnabled: true
+      ObjectLockConfiguration: {ObjectLockEnabled: Enabled, Rule: {DefaultRetention: {Mode: COMPLIANCE, Days: !Ref EvidenceLockDays}}}
+      VersioningConfiguration: {Status: Enabled}
+      PublicAccessBlockConfiguration: {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
+      LifecycleConfiguration: {Rules: [{Id: delete-old, Status: Enabled, ExpirationInDays: 30, NoncurrentVersionExpiration: {NoncurrentDays: 1}}]}
 
   # ---- Board B ----
   Thing:
@@ -86,6 +98,8 @@ Resources:
         Version: "2012-10-17"
         Statement:
           - {Effect: Allow, Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:Query], Resource: !GetAtt Table.Arn}
+          - {Effect: Allow, Action: [s3:PutObject, s3:GetObject, s3:GetObjectVersion], Resource: !Sub "${Evidence.Arn}/*"}
+          - {Effect: Allow, Action: s3:ListBucketVersions, Resource: !GetAtt Evidence.Arn}
           - {Effect: Allow, Action: ssm:GetParameter, Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/khaali-ghar/telegram"}
           - {Effect: Allow, Action: iot:Publish, Resource: !Sub "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:topic/kg/${DeviceId}/cmd"}
           - {Effect: Allow, Action: states:SendTaskSuccess, Resource: !Sub "arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:*"}
@@ -151,6 +165,7 @@ Resources:
       Events:
         State: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /state, Method: GET}}
         Events: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /events, Method: GET}}
+        Report: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: "/report/{id}", Method: GET}}
         Answer: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /answer, Method: POST}}
         Command: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /command, Method: POST}}
         Telegram:         # Telegram cannot log in with Cognito; the program checks Telegram's secret header instead
@@ -180,3 +195,4 @@ Outputs:
   SiteId: {Value: !GetAtt Site.AppId}
   SiteUrl: {Value: !Sub "https://main.${Site.DefaultDomain}"}
   Flow: {Value: !Ref AlertFlow}
+  Evidence: {Value: !Ref Evidence}

@@ -1,10 +1,10 @@
 """Tests of the AWS programs without AWS: a pretend table (moto), and pretend Telegram, IoT and Step Functions.
-Run: python -m unittest discover cloud/tests   (needs: pip install boto3 "moto[dynamodb,ssm]")"""
+Run: python -m unittest discover cloud/tests   (needs: pip install boto3 "moto[dynamodb,s3,ssm]")"""
 import json, os, sys, unittest
 from unittest import mock
 
 os.environ.update(AWS_DEFAULT_REGION="ap-south-1", AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test",
-                  TABLE="t", TELEGRAM="/tg", FLOW="arn:flow", DEVICE="home-1")
+                  TABLE="t", TELEGRAM="/tg", FLOW="arn:flow", DEVICE="home-1", EVIDENCE="evidence")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 import boto3
 from moto import mock_aws
@@ -21,6 +21,7 @@ class Base(unittest.TestCase):
             TableName="t", BillingMode="PAY_PER_REQUEST",
             AttributeDefinitions=[{"AttributeName": k, "AttributeType": "S"} for k in ("pk", "sk")],
             KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}, {"AttributeName": "sk", "KeyType": "RANGE"}])
+        boto3.client("s3").create_bucket(Bucket="evidence", ObjectLockEnabledForBucket=True, CreateBucketConfiguration={"LocationConstraint": "ap-south-1"})
         self.sent, self.cmds, self.flows, self.resumed = [], [], [], []
         def patch(name, fn): p = mock.patch.object(home, name, fn); p.start(); self.addCleanup(p.stop)
         patch("tg_call", lambda method, **b: self.sent.append((method, b)) or {"ok": 1})
@@ -102,7 +103,58 @@ class TestQuestion(Base):
             self.ask(); self.live(alert="alarm"); home.step({"do": "neighbour", "alert": self.alert}); self.assertEqual(self.status(), "alarm")
 
 
+class TestRecord(Base):
+    """The Police Report and the record that cannot be changed secretly."""
+    def setUp(self):
+        super().setUp()
+        home.on_event({"kind": "movement", "id": "b1-4", "text": "Movement at home"})
+        self.ask(); home.on_event({"kind": "alarm", "id": "b1-6", "alertId": "b1-5", "text": "Alarm on"})
+
+    def report(self, aid="b1-5"):
+        r = home.api({"routeKey": "GET /report/{id}", "pathParameters": {"id": aid}}); return r["statusCode"], json.loads(r["body"])
+
+    def edit(self, sk, **new):
+        item = home.get(sk); item.update(new); home.table().put_item(Item=item)
+
+    def test_untouched(self):
+        code, r = self.report()
+        self.assertEqual(code, 200); self.assertEqual([e["kind"] for e in r["events"]], ["movement", "alert_sent", "alarm"])
+        self.assertEqual((r["record"]["ok"], r["record"]["locked"], r["record"]["total"], r["why"]), (True, 3, 3, "door")); self.assertEqual(len(r["fingerprint"]), 64)
+
+    def test_changed_event_is_noticed(self):
+        self.edit("EVT#b1-5", text="Nothing happened"); r = self.report()[1]["record"]; self.assertFalse(r["ok"]); self.assertIn("changed", r["problem"])
+
+    def test_changed_event_with_new_fingerprint_is_noticed(self):
+        e = home.get("EVT#b1-6"); e["text"] = "Nothing"; e["hash"] = home.fingerprint(e); home.table().put_item(Item=e); self.edit("CHAIN", hash=e["hash"])
+        r = self.report()[1]["record"]; self.assertFalse(r["ok"]); self.assertIn("locked copy", r["problem"])     # even the whole chain was rebuilt
+
+    def test_removed_event_is_noticed(self):
+        for sk in ("EVT#b1-4", "EVT#b1-6"):
+            with self.subTest(sk):
+                item = home.get(sk); home.table().delete_item(Key={"pk": "home-1", "sk": sk}); ok = self.report()[1]["record"]["ok"]
+                home.table().put_item(Item=item); self.assertEqual(ok, sk == "EVT#b1-4")      # the oldest ones expire after 30 days
+
+    def test_middle_event_removed(self):
+        home.on_event({"kind": "movement_end", "id": "b1-7", "text": "Movement stopped"}); home.table().delete_item(Key={"pk": "home-1", "sk": "EVT#b1-6"})
+        self.assertIn("missing", self.report()[1]["record"]["problem"])
+
+    def test_second_copy_cannot_hide_a_change(self):
+        e = home.get("EVT#b1-6"); e["text"] = "Nothing"; e["hash"] = home.fingerprint(e); home.table().put_item(Item=e); self.edit("CHAIN", hash=e["hash"])
+        home.lock_copy(json.loads(json.dumps({k: v for k, v in e.items() if k not in ("pk", "sk", "ttl")}, default=int))); self.assertFalse(self.report()[1]["record"]["ok"])
+
+    def test_locked_storage_down_never_stops_an_alert(self):
+        with mock.patch.dict(os.environ, EVIDENCE="missing"):
+            home.on_event({"kind": "movement_end", "id": "b1-8", "text": "Movement stopped"})
+        r = self.report()[1]["record"]; self.assertTrue(r["ok"]); self.assertEqual((r["locked"], r["total"]), (3, 4))
+
+    def test_unknown_alert(self): self.assertEqual(self.report("zzz")[0], 404)
+
+
 class TestRest(Base):
+    def test_new_device_only_informs(self):
+        home.on_event({"kind": "new_device", "id": "b1-9", "text": "A device we don't know joined the home WiFi"})
+        self.assertIn("No alarm", self.texts(11)[0]); self.assertEqual(self.texts(99), []); self.assertEqual(self.flows, [])
+
     def test_messages_from_an_internet_outage(self):
         then = home.iso(home.now_ms() - 600000)
         home.on_event({"kind": "alert_sent", "id": "b1-8", "alertId": "b1-8", "ts": then}); self.assertEqual(self.flows, [])

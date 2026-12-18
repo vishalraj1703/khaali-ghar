@@ -24,6 +24,7 @@ static void command(const char *data, int len)
     if (!strcmp(c, "yes")) s_on_cmd('y', 0);
     else if (!strcmp(c, "no")) s_on_cmd('j', 0);
     else if (!strcmp(c, "simulate")) s_on_cmd('s', 0);
+    else if (!strcmp(c, "ours")) s_on_cmd('k', 0);
     else if (!strcmp(c, "pause") && cJSON_IsNumber(n) && n->valueint >= 1 && n->valueint <= 600) s_on_cmd('e', n->valueint);
     else if (!strcmp(c, "mode") && m) {
         char k = !strcmp(m, "auto") ? 'x' : !strcmp(m, "away") ? 'a' : !strcmp(m, "home") ? 'h' : !strcmp(m, "night") ? 'n' : 0;

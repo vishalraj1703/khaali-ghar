@@ -37,8 +37,8 @@ export function statusOf({ live, offline, alert }: HomeData): Status {
       return {
         tone: "move",
         icon: "alert",
-        title: "Movement at home",
-        detail: alert?.status === "waiting" ? "Asking your family: is it one of you?" : "Something is moving at home." + guardOff,
+        title: live.familyHome === false ? "Unknown movement at home" : "Movement at home",
+        detail: alert?.status === "waiting" ? "Asking your family: is it one of you?" : (live.familyHome === false ? "No family phone is at home." : live.familyHome ? "A family phone is at home, so it is probably family." : "Something is moving at home.") + guardOff,
       };
   }
 }

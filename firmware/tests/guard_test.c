@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 static char log_[4096]; static uint32_t T; static guard_t g; static guard_in_t in; static int fails;
-static void ev(const char *k, const char *x) { strcat(log_, k); strcat(log_, " "); (void)x; }
+static char said[100];
+static void ev(const char *k, const char *x) { strcat(log_, k); strcat(log_, " "); if (!strcmp(k, "alert_sent") || !strcmp(k, "movement_end")) strcpy(said, x); }
 static void begin(guard_mode_t m, int fam, int minute)
 {
     T = 1000; log_[0] = 0; memset(&in, 0, sizeof in); in.family_home = fam; in.minute = minute; guard_init(&g, m, ev);
@@ -35,5 +36,8 @@ int main(void)
     begin(MODE_AUTO, -1, -1); run(30); move(10); check("people still leaving: nothing happens", !HAS("alert_sent")); run(70); move(10); check("phones not known -> guard stays on", HAS("alert_sent"));
     begin(MODE_AWAY, 1, 720); run(70); guard_pause(&g, 60, T); move(60); check("expecting someone -> no question", !HAS("alert_sent"));
     begin(MODE_AUTO, 0, 720); T = 0xFFFFFFFFu - 60000; run(70); move(5); move(120); check("works when the 49-day clock wraps", HAS("alert_sent") && HAS("alarm"));
+    begin(MODE_AUTO, 0, 720); run(70); door(); move(20); check("says that no family phone is here", strstr(said, "no family phone") != NULL);
+    run(70); check("writes down how long the movement lasted", HAS("movement_end") && strstr(said, "seconds"));
+    begin(MODE_AUTO, -1, 720); run(70); door(); move(20); check("phones not known -> does not claim it", !strstr(said, "no family phone"));
     printf(fails ? "%d FAILED\n" : "ALL PASSED\n", fails); return fails;
 }

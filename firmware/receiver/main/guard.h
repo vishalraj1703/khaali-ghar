@@ -38,8 +38,8 @@ typedef struct {
     bool learn;                  // set when the empty room must be learned now; the caller clears it
     guard_event_fn event;
     // private
-    int fam; bool started, was_moving, was_door, entry, family_check;
-    uint32_t learn_at, last_person, last_move, last_door, entry_at, out_at, quiet_until, seen;
+    int fam; bool started, episode, was_moving, was_door, entry, family_check;
+    uint32_t learn_at, last_person, last_move, last_door, entry_at, out_at, quiet_until, seen, move_from;
 } guard_t;
 
 void guard_init(guard_t *g, guard_mode_t set, guard_event_fn event);

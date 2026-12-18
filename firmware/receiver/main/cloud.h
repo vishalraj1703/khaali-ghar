@@ -3,7 +3,7 @@
 #pragma once
 #include <stdbool.h>
 
-// cmd: 'y' yes, 'j' no, 'x' 'a' 'h' 'n' modes, 'e' pause for `minutes`, 's' simulate movement
+// cmd: 'y' yes, 'j' no, 'x' 'a' 'h' 'n' modes, 'e' pause for `minutes`, 's' simulate movement, 'k' everything on the WiFi now is ours
 typedef void (*cloud_cmd_fn)(char cmd, int minutes);
 void cloud_start(cloud_cmd_fn on_cmd);
 void cloud_live(const char *json);      // dropped if not connected: an old status is useless

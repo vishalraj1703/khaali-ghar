@@ -2,7 +2,9 @@
 
 A guard for your empty home, with no camera and no microphone.
 
-In wedding season and winter holidays, whole families travel and the house stays empty. Khaali Ghar uses two small ESP32 boards to notice movement through changes in the WiFi signal between them. The plan is to ask the family "Is it one of you?" before alerting a neighbour.
+In wedding season and winter holidays, whole families travel and the house stays empty. Khaali Ghar uses two small ESP32 boards to notice movement through changes in the WiFi signal between them. It asks the family "Is it one of you?" before alerting a neighbour.
+
+![How an alert travels](docs/architecture.svg)
 
 Built for Winter Hacks 2026 by team hoho_coders.
 
@@ -16,10 +18,12 @@ Built for Winter Hacks 2026 by team hoho_coders.
 | Activity view, replaying the first recording | Working |
 | Detection running on the board itself | Working. 18 Dec: 4 of 4 entries seen, none false in one minute of empty room. The 30-minute empty test the same evening gave 7 short false movements, so the limit went from 2x to 3x the empty room; a new empty test is still to do |
 | Doorway sensor (the distance sensor, looking across the door) | Working. 4 of 4 entries seen in the same test |
-| Away, Home and Night modes, and the local alarm | Working on the board with test commands; 22 logic cases pass on a PC; Night not tried at night yet |
+| Away, Home and Night modes, and the local alarm | Working on the board with test commands; 25 logic cases pass on a PC; Night not tried at night yet |
 | Who is home, from the phones on the WiFi | Runs on the board; tested with a laptop, real phones still to do |
 | Phone app | All screens work: sign-in, Home, live 3D room, YES / NO question, History, Family, How. Tested on a laptop; not tried on a phone yet |
-| Alerts through AWS and Telegram | Written ([cloud](cloud/README.md)) and tested on a laptop with a pretend AWS (19 tests), and Board B over an encrypted connection to a stand-in. Not running in AWS yet |
+| Police Report, with a record that shows if it was changed | Works with the pretend AWS: changed, removed and re-linked events are all noticed. Not running in AWS yet |
+| Unknown devices joining the home WiFi | Written for the board, not tested yet. Only information, never an alarm |
+| Alerts through AWS and Telegram | Written ([cloud](cloud/README.md)) and tested on a laptop with a pretend AWS (28 tests), and Board B over an encrypted connection to a stand-in. Not running in AWS yet |
 
 ## How the sensing works
 
@@ -32,7 +36,7 @@ A still room gives a steady pattern, and a moving body disturbs it. The current 
 
 1. Learn the room while it is empty, for 20 seconds.
 2. Over the last 5 seconds, compare slow changes (0.3 to 3 Hz, like a person) and fast changes (8 to 20 Hz, like a fan) with the empty room.
-3. Alert if slow changes are at least 2 times the empty room, and stand out from the fast ones, for 3 seconds in a row.
+3. Alert if slow changes are at least 3 times the empty room (2 times until 18 December, and still 2 times for 10 seconds after someone crosses the doorway), and stand out from the fast ones, for 3 seconds in a row.
 
 The two signals are scored separately for now. Combining them is the next step.
 
@@ -95,5 +99,6 @@ To run it on two ESP32 boards, you need ESP-IDF 5.5 and Windows:
 ## Credits
 
 - Tests 1 and 2 used Espressif's [esp-csi](https://github.com/espressif/esp-csi) example firmware (Apache 2.0), which is not copied into this repo. Our own firmware is in `firmware/` and is built with ESP-IDF 5.5.7.
-- Python libraries: NumPy and pySerial.
+- Python libraries: NumPy and pySerial; boto3 and moto for the AWS part and its tests.
+- App: React, Vite, TypeScript and three.js.
 - AI tools: Claude Code wrote the code and helped with planning. ChatGPT was used for feedback on the idea.

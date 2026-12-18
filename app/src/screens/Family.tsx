@@ -28,6 +28,11 @@ export function Family({ home }: { home: HomeData }) {
     return () => clearInterval(t);
   }, []);
   useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(""), 6_000);
+    return () => clearTimeout(t);
+  }, [note]);
+  useEffect(() => {
     if (!wish) return;
     const t = setTimeout(() => setWish(null), 6_000); // confirmed by then, or it did not work
     return () => clearTimeout(t);
@@ -69,6 +74,23 @@ export function Family({ home }: { home: HomeData }) {
         <p className="sub">We only check if a phone is on the home WiFi. We never see where you are.</p>
       </section>
 
+      {family?.devices?.devices !== undefined && (
+        <section className="card">
+          <h2>Other devices on your WiFi</h2>
+          <p>
+            {family.devices.unknown === undefined || family.devices.unknown < 0
+              ? "Is everything on your WiFi yours now? Then we tell you when a new device joins."
+              : family.devices.unknown
+                ? `${family.devices.unknown} new ${family.devices.unknown === 1 ? "device" : "devices"} we don't know. Maybe a guest.`
+                : "No unknown devices."}
+          </p>
+          <button className="btn back" disabled={!ready} onClick={() => run(api.learnDevices, "Saved. We tell you when a new device joins.")}>
+            These are all ours
+          </button>
+          <p className="sub">Only information, it never sounds the alarm. A phone that does not join your WiFi is not seen.</p>
+        </section>
+      )}
+
       <section className="card">
         <h2>Guard</h2>
         <div className="choice three" role="group" aria-label="Guard">
@@ -103,8 +125,13 @@ export function Family({ home }: { home: HomeData }) {
             </button>
           ))}
         </div>
-        <p role="status">{note}</p>
       </section>
+
+      {note && (
+        <p className="toast" role="status">
+          {note}
+        </p>
+      )}
 
       <section className="card row">
         <span className="row-icon">

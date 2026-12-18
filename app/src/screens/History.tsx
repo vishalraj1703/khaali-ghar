@@ -20,6 +20,8 @@ const look: Record<EventKind, { icon: IconName; tone: string; alert?: boolean }>
   family_home: { icon: "home", tone: "quiet" },
   offline: { icon: "wifiOff", tone: "warn", alert: true },
   online: { icon: "wifi", tone: "quiet" },
+  movement_end: { icon: "check", tone: "quiet", alert: true },
+  new_device: { icon: "wifi", tone: "warn" },
   simulated: { icon: "play", tone: "warn", alert: true },
 };
 
@@ -53,7 +55,14 @@ export function History() {
             {list.map((e) => (
               <li key={e.id} className={`tone-${look[e.kind]?.tone ?? "warn"}`}>
                 <Icon name={look[e.kind]?.icon ?? "history"} size={22} />
-                <span>{e.text}</span>
+                <span>
+                  {e.text}
+                  {e.kind === "alert_sent" && (
+                    <a className="block report-link" href={`#report/${e.id}`}>
+                      Open Police Report
+                    </a>
+                  )}
+                </span>
                 <time className="num sub" dateTime={e.ts}>
                   {clock(e.ts)}
                 </time>

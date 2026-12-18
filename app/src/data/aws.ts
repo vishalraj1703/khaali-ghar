@@ -1,6 +1,6 @@
 // The real home, through AWS. Asks for the newest status once a second while the app is on screen.
 
-import type { Alert, DataSource, Live, Person } from "./types";
+import type { Alert, DataSource, Family, Live, Person } from "./types";
 import { config } from "./config";
 import { getToken } from "./auth";
 
@@ -9,6 +9,7 @@ interface HomeState {
   alert: Alert | null;
   people: Person[];
   neighbour: boolean;
+  devices: Family["devices"];
 }
 
 async function call<T>(path: string, body?: object): Promise<T> {
@@ -90,8 +91,10 @@ export const aws: DataSource = {
   setAutomatic: () => command({ mode: "auto" }),
   expectSomeone: (minutes) => command({ pause: minutes }),
   simulateMovement: () => command({ simulate: true }),
+  getReport: (id) => call(`/report/${encodeURIComponent(id)}`),
+  learnDevices: () => command({ ours: true }),
   getFamily: async () => {
     const s = last ?? (await call<HomeState>("/state"));
-    return { people: s.people, neighbour: s.neighbour ? "Connected on Telegram" : "Not set up yet" };
+    return { people: s.people, neighbour: s.neighbour ? "Connected on Telegram" : "Not set up yet", devices: s.devices };
   },
 };

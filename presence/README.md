@@ -84,7 +84,7 @@ Test 2 also checks that Windows doesn't keep answering from its memory of old ad
 
 - It only sees devices **on our WiFi**. A stranger's phone that never joins our WiFi is not seen. We do not claim to detect phones that are only nearby, because phones use random addresses for that.
 - A family phone that is switched off, or has WiFi off, looks "away".
-- The `arp` source needs a Windows laptop left at home on the WiFi. Board B does not. Board B does not count unknown devices yet.
+- The `arp` source needs a Windows laptop left at home on the WiFi. Board B does not. Board B also reports unknown devices once the family has tapped "These are all ours" in the app; that part is not tested yet.
 - The `router` source supports only our Airtel AOT-4221SR, and logging in may log out someone using the router's web page.
 
 ## Privacy

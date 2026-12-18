@@ -1,6 +1,6 @@
 """Our real AWS programs on this computer, with a pretend board, login and Step Functions. To try the app without AWS.
 
-python cloud/tests/pretend_cloud.py        (needs: pip install boto3 "moto[dynamodb,ssm]")
+python cloud/tests/pretend_cloud.py        (needs: pip install boto3 "moto[dynamodb,s3,ssm]")
 Put this in app/src/data/aws-config.json, then `npm run dev`:
   {"api": "http://127.0.0.1:8790", "region": "x", "clientId": "x", "login": "http://127.0.0.1:8790/login"}
 Any email; the first password is "first", then you choose your own. The question here waits 25 seconds.
@@ -37,8 +37,10 @@ def on_command(name, m):
         if board["mode"] != "home":
             board.update(alert="asking", deadline=now + WAIT)
             aid = f"b{int(now)}"
-            event("alert_sent", "Movement at home. Is it one of you?", id=aid, alertId=aid, wait=WAIT, why="movement")
+            event("alert_sent", "Someone came in and no family phone is here. Is it one of you?", id=aid, alertId=aid, wait=WAIT, why="door", family="none")
             threading.Thread(target=flow, args=(json.loads(t.flows[-1]["input"])["alert"],), daemon=True).start()
+    elif name == "ours":
+        board["unknown"] = 0
     elif name == "yes":
         board["alert"] = "none"; event("answered_yes", "Family said it is one of them")
     elif name == "no":
@@ -69,9 +71,12 @@ def heart():
         if board["alert"] == "asking" and now > board["deadline"]:
             board["alert"] = "alarm"; event("no_answer", "Nobody answered"); event("alarm", "Alarm on: movement at home")
         level = Decimal(str(round((6 + n % 5) if moving else 0.8 + n % 4 / 10, 2)))
+        if board["until"] and now > board["until"] + 5:
+            board["until"] = 0; event("movement_end", "Movement stopped. It lasted 8 seconds")
+        home.table().put_item(Item={"pk": "home-1", "sk": "FAMILY", "people": [{"name": "Asha", "home": False, "lastSeen": home.iso(home.now_ms() - 7200000)}], "devices": 6, "unknown": board.get("unknown", -1)})
         home.table().put_item(Item={"pk": "home-1", "sk": "LIVE", "at": home.now_ms(), "deviceId": "home-1", "ts": home.iso(), "armed": board["mode"] != "home",
             "mode": board["mode"], "setMode": board["setMode"], "state": "movement" if moving else "quiet", "level": level, "learning": False,
-            "links": {"A": {"ok": True, "level": level}, "R": {"ok": True, "level": level}}, "doorway": "crossed" if moving else "clear", "alert": board["alert"]})
+            "links": {"A": {"ok": True, "level": level}, "R": {"ok": True, "level": level}}, "doorway": "crossed" if moving else "clear", "alert": board["alert"], "familyHome": False})
 
 
 class Web(BaseHTTPRequestHandler):
@@ -96,7 +101,9 @@ class Web(BaseHTTPRequestHandler):
             return self.out(200, json.dumps({"AuthenticationResult": {"IdToken": "id", "RefreshToken": "r", "ExpiresIn": 3600}}))
         if self.headers.get("Authorization") != "Bearer id":
             return self.out(401, "{}")
-        r = home.api({"routeKey": f"{self.command} {self.path}", "body": body})
+        route, params = self.path, {}
+        if route.startswith("/report/"): route, params = "/report/{id}", {"id": route[8:]}
+        r = home.api({"routeKey": f"{self.command} {route}", "body": body, "pathParameters": params})
         self.out(r["statusCode"], r["body"])
 
 
