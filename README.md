@@ -14,9 +14,9 @@ Built for Winter Hacks 2026 by team hoho_coders.
 | Both boards on home WiFi | Working |
 | Buzzer and distance sensor on Board B | Wired and tested |
 | Activity view, replaying the first recording | Working |
-| Detection running on the board itself | Not started (a laptop decides for now) |
-| Alerts through AWS and Telegram | Not started |
-| Live web app | Not started |
+| Detection running on the board itself | Written and running on Board B; matches the tested rule on all test 3 recordings; live room test still to do |
+| Alerts through AWS and Telegram | Telegram started (branch `telegram`); AWS not started |
+| Live web app | Started (branch `app`) |
 
 ## How the sensing works
 
