@@ -1,140 +1,177 @@
 # Khaali Ghar
 
-A guard for your empty home, with no camera and no microphone.
+**Nobody home. But the WiFi knew.**
 
-In wedding season and winter holidays, whole families travel and the house stays empty. Khaali Ghar uses one small ESP32 board and the home's own WiFi router to notice movement through changes in the WiFi signal. It asks the family "Is it one of you?" before alerting a neighbour.
+Khaali Ghar ("empty home" in Hindi) guards an empty home with the WiFi that is already there. No camera. No microphone. When somebody comes in, it first asks the family: *"Is it one of you?"*
 
-![How an alert travels](docs/architecture.svg)
+**[Watch the film (2:57)](https://youtu.be/OTMks5ek_do)** · **[Try the live demo](https://main.d36blatdj0lq6j.amplifyapp.com/?demo#room)**, no login needed · **[Read the writeup](docs/writeup.md)**
 
-Built for Winter Hacks 2026 by team hoho_coders.
+![A real test: one of us walks in as the thief, the WiFi signal rises, the family's phone asks, and the siren starts](docs/images/real-test.gif)
 
-## See it in one minute
+*Our real room, the real phone and the real AWS data of the same moment, 19 December 2026, 9:26 PM. One of us plays the thief. The waiting part is played 5 times faster, and the next room is blurred.*
 
-1. Open **https://main.d36blatdj0lq6j.amplifyapp.com/?demo#room**. No login needed for the demo.
-2. Press **Simulate a fan**. The signal changes, but nobody is asked.
-3. Press **Simulate movement**. Somebody comes in, and the app asks the family. Answer **NO**.
-4. Open **History**, then the Police Report, and press **Play**: the room and the signals play the incident again. Open **How** for our real test and the way of an alert through AWS.
+## Why we built it
 
-The signals in the demo are real recordings from our tests, unchanged. The family, the times and the AWS answers in the demo are made up.
+Diwali, Christmas, any festival season: whole families travel, and homes stay empty for days. If somebody comes in, who notices?
 
-## What is real, and what is not yet (19 December)
+A camera can notice. But many families don't want a lens in their bedroom. A cheap alarm can notice too, but it shouts at the uncle who came to water the plants. **So Khaali Ghar asks before it shouts.**
 
-| Part | State |
+| The family answers | What happens |
 |---|---|
-| WiFi sensing on the board | **Real.** One room, one person. 4 of 4 entries seen on 18 Dec |
-| Doorway sensor, buzzer, Away / Home / Night modes | **Real**, on the board. 25 logic cases pass on a PC. Night not tried at night yet |
-| AWS: question, YES / NO, alarm, history, Police Report | **The real board is connected to AWS since 19 Dec**, and its live movement shows on the website. The whole chain (door, question, NO, alarm, YES, report) worked in 4 of 4 real alarms. Board A was not connected in the first: the router's WiFi and the doorway sensor did it |
-| Replay of an incident | **Real**: the first real one has 153 seconds, with none missing. Readings are kept for 30 days |
-| Power cut | **Tested once**: Telegram said so 45 seconds after the last reading |
-| A changed event is noticed | **Tested in the real AWS**: we changed one event, the report said so, and we put it back. Removing events and rebuilding every fingerprint were tested on a pretend AWS |
-| App | **Online.** All screens tested on a laptop in phone, tablet and laptop sizes. Not on real phones yet |
-| Telling a fan from a person | **Works on our recordings** (below), and now loaded on the board. No live fan test yet |
-| Who is home, from the phones on the WiFi | **Real**: Board B sees a family phone by itself and the website shows it as home. It also wrote down by itself when the phone left (after 15 minutes) and came back. An alarm closing because a family phone comes home is not tested yet |
-| A phone in use close to the board | **A clue only**, never an alarm. Noticed while scrolling or using the torch, mostly not when locked: [the test](docs/phone-nearby-test.md) |
-| Telegram, with Hindi voice messages (Amazon Polly) | **Works on a real phone since 19 Dec**: commands, the question and the voice message. The message to the neighbour is not tested yet |
-| Set up your room | Works in the demo. The sensing is tested in one real room only |
-| Empty room for 30 minutes | **Failed on 18 Dec** with the 2x limit: 7 short false movements. The limit is now 3x. **On 19 Dec: 2 short false movements**, both from the optional Board A on a wall shared with the kitchen. The router's signal alone stayed below the rule, and the doorway sensor had none |
+| **YES, it's us** | Nothing. No siren, and no new question for 30 minutes |
+| **NO** | The siren starts at home |
+| Nobody answers for 2 minutes, and it still moves | The siren starts at home |
 
-## How the sensing works
+## Try it in one minute
 
-We started with two boards. Our door test showed that the home router alone saw all 4 entries, so Board A is now optional. Board B uses whichever signals it hears, and learns the empty room for each one.
+1. Open the **[live demo](https://main.d36blatdj0lq6j.amplifyapp.com/?demo#room)** on a phone or a laptop.
+2. Press **Simulate a fan**. The signal changes, but nobody is asked.
+3. Press **Simulate movement**, and answer **NO**.
+4. Stop the alarm, open **History**, then the **Police Report**, and press **Play**. The incident plays again like a video, but without a camera.
 
-Board B can listen to two WiFi signals and reads the channel state information (CSI) of each packet:
+The signals in the demo are real recordings from our tests. The family, the times and the AWS answers in it are made up.
 
-- **Board A** (optional, for homes where the router's signal is weak), which broadcasts 100 small packets a second.
-- **The home router**, which Board B pings 50 times a second.
+![The app: quiet room, the question, the alarm, and the replay in the Police Report](docs/images/app.png)
 
-A still room gives a steady pattern, and a moving body disturbs it. The current rule (`sensing/detect2.py`) works like this:
+## One real test, second by second
 
-1. Learn the room while it is empty, for 20 seconds.
-2. Over the last 5 seconds, compare slow changes (0.3 to 3 Hz, like a person) and fast changes (8 to 20 Hz, like a fan) with the empty room.
-3. Alert if slow changes are at least 3 times the empty room (2 times until 18 December, and still 2 times for 10 seconds after someone crosses the doorway), and stand out from the fast ones, for 3 seconds in a row.
+![The WiFi signal rises from 1 to 44.8 times the empty room when somebody comes in](docs/images/real-alarm.svg)
 
-Each signal is scored separately. Movement in either one counts.
+Somebody opened the door, and **one second after the doorway was crossed the family was asked**. 18 seconds later they pressed NO, and the siren started in the same second. The second hill is the thief moving again.
 
-## Tests, 17 December 2026
+We did this with the real board and the real AWS **6 times on 19 December. It reached the siren 6 times.**
 
-One room, one person, all on the same evening.
+## How can WiFi notice a person?
 
-**Test 1** used a fixed limit. It separated an empty room, normal walking and a fan, but we chose the limit from that same data.
+WiFi in a room is like still water. A person who walks through it makes waves.
 
-**Test 2** used new recordings with the limit locked, and the rule failed. It missed slow walking, walking with the fan on, and a door opening. Slow walking disturbs the signal about 3 times less than normal walking. So we changed the rule to learn the empty room first.
+![Real WiFi channels while somebody walks slowly](docs/images/wifi-waves.png)
 
-**Test 3** used new recordings with the new rule locked before the test:
+*The lines on the right are 49 real WiFi channels from our room.*
 
-| What happened | Board A signal | Router signal |
+- The **home router** sends WiFi. Our one small **ESP32 board** (Board B) measures how it arrives. This is called channel state information, CSI.
+- The board first **learns the empty room** for 20 seconds. After that, everything is compared with it.
+- A person makes **slow** waves and a fan makes **fast** ones, so the board can tell them apart.
+- An **ultrasonic sensor** at the door tells us that somebody crossed it.
+- The board also knows which **family phones** are on the home WiFi. When all have left, the guard turns on by itself.
+
+The board decides by itself, so the sensing and the siren don't need the internet.
+
+### The hardware
+
+| Board B, the guard | Board A, optional |
+|---|---|
+| <img src="docs/images/board-b.jpg" alt="Board B: an ESP32 with the ultrasonic sensor and the buzzer on a breadboard" height="420"> | <img src="docs/images/board-a.jpg" alt="Board A: a single ESP32 with only a USB cable" height="420"> |
+| An ESP32, the ultrasonic door sensor and the buzzer. It listens, decides and sounds the siren | A second ESP32 with only a USB cable. It sends extra WiFi where the router is far away |
+
+## Where AWS fits
+
+![How an alert travels from the board through AWS to the family](docs/architecture.svg)
+
+| Service | Its job here |
+|---|---|
+| **IoT Core** | Each board has its own certificate. If the board goes silent, AWS notices |
+| **Lambda** | Runs only when something happens |
+| **Step Functions** | Asks the family, waits for the answer and decides |
+| **DynamoDB** | Live status, history, and every second for the replay |
+| **S3 Object Lock** | Keeps a copy of each event that nobody can change, not even us (for 3 days in our test) |
+| **Polly** | Speaks the alert in Hindi, for parents and grandparents |
+| **API Gateway, Cognito** | Only the signed-in family can see that the home is empty |
+| **Amplify** | Hosts the app |
+| **Parameter Store, CloudWatch, Budgets** | Secret bot token, logs, and a mail if it gets expensive |
+
+**A record that can't be quietly changed.** Each event carries a fingerprint of itself and of the event before it. We changed one event in the real AWS, and the Police Report noticed. The locked copy still showed the truth.
+
+More: [the AWS part](cloud/README.md) and [how the family uses the Telegram bot](docs/telegram.md).
+
+## What if something fails?
+
+| What fails | What we saw |
+|---|---|
+| The second board (Board A) is missing | The router and Board B alone raised real alarms. That's why Board A is now optional |
+| The door sensor fails | We left its readings out of our door test: WiFi alone still noticed **4 of 4** entries |
+| The power is cut | Telegram told the family after **45 seconds** (tested once) |
+| The internet is gone | The board is built to decide and sound the siren alone. We have not tried this with a real outage yet |
+
+## What it costs
+
+We measured our own use and multiplied it by the AWS list prices in Mumbai, without the free tier. Website hosting, sign-in and tax are not included.
+
+- **All our tests until 19 December, 7:50 PM: about 17 US cents**
+- **One home, day and night: about $8 a month.** This is our estimate, with one message every second
+
+## We show what failed, too
+
+| | 18 December | 19 December |
 |---|---|---|
-| Empty room, 60 s | Quiet | Quiet |
-| Door opening and closing | Alert | Alert |
-| Walking slowly | Alert | Alert |
-| Walking with the fan on | Alert | Alert |
-| Fan only, room empty | Quiet | Quiet |
-| Standing still | **Missed** | **Missed** |
-| Empty room, fan just switched off | **False alert** | **False alert** |
+| False movements in 30 minutes of empty room | **7** | **2**, after we raised the limit from 2× to 3× |
 
-The false alert came from the fan slowing down. Its rhythm in the router signal fell smoothly from 0.9 to 0.3 beats a second and then stopped.
+Both false movements on 19 December came from the optional Board A, on a wall shared with the kitchen.
 
-The router signal reacted more strongly to walking. But when we later moved Board B to another room, with weaker WiFi, the router signal disappeared. So neither signal is enough alone.
+What it can't do yet:
 
-## Door test, 18 December 2026
+- It **misses a person who stands completely still**.
+- A fan that is slowing down, or a pet, can look like a person.
+- It knows that something moved, **not who or where**. The walking figure in the app is only a drawing.
+- We tested it in **one real room**, mostly with one person.
+- Not tested yet: the message to the neighbour, the night guard at night, a live fan test with the new limit, and the app on many different phones.
 
-One person came in, walked around and went out, four times. Board B decided by itself.
+It's a student prototype, not a certified burglar alarm. Every test, also the failed ones: **[docs/tests.md](docs/tests.md)**.
 
-| | Empty room | Entry 1 | Entry 2 | Entry 3 | Entry 4 |
-|---|---|---|---|---|---|
-| Router signal, highest | 1.4x | 19.9x | 14.5x | 19.7x | 18.1x |
-| Board A signal, highest | 1.4x | 1.4x | 1.3x | 1.3x | 1.4x |
-| Doorway sensor | clear | crossed | crossed | crossed | crossed |
+## Build your own
 
-Board A's signal saw none of these entries, so here the detection came from the router and the doorway sensor. Where the router is weak, entries rest on the doorway sensor. The board's limit was 2x that day.
+You need one ESP32 board, an HC-SR04 distance sensor, a buzzer, ESP-IDF 5.5, Windows and an AWS account.
 
-## Fan or person?
+```powershell
+# 1. Save your WiFi name and password outside this repo, and tell the build where they are
+powershell -File firmware\set-wifi.ps1
+$env:KG_PRIVATE = "E:\esp\private"
 
-Measured on the test 3 recordings with today's 3x limit. We chose the fan limit from the same recordings, so a fresh test is still needed.
+# 2. Make everything in AWS, a certificate for the board, and the first family login
+powershell -File cloud\deploy.ps1 -Email you@example.com
 
-| Recording | Looks like a person | Looks like a fan |
-|---|---|---|
-| Walking slowly | 100% | 0% |
-| Walking with the fan on | 100% | 0% |
-| Only the fan | 4% | 96% |
-| Empty room | 0% | 0% |
+# 3. Build the board's program and put it on the board
+cd firmware\receiver
+idf.py -p COM4 build flash
+```
 
-"Looks like a person" means slow changes. A moving door or a pet makes them too. The fan slowing down after it was switched off **still gives a false alert** with the 3x limit.
+Wiring: buzzer on D23, sensor Trig on D18, Echo on D19 through a resistor divider. `firmware/parts-test` checks them. Telegram is optional: `cloud\telegram.ps1`.
 
-## Limits
-
-- It detects movement, not who it is or where in the room they are.
-- It does not detect a person who stands still.
-- A fan that is slowing down can look like a person. Switch fans off before leaving.
-- Pets may trigger it. It is meant for homes with no people or pets inside.
-- The router signal depends on the router and on the distance to it.
-- It has only been tested in one room with one person.
-- It is a prototype, not a replacement for a certified burglar alarm.
-
-## Try it
-
-Open `web/activity-view.html` in a browser and press Play. It replays the first test.
-
-To rebuild that page from the recordings:
+Run only the app:
 
 ```
-pip install -r sensing/requirements.txt
-python sensing/build_replay.py
+cd app
+npm install
+npm run dev
 ```
 
-To run it, you need one ESP32 board (a second one as Board A is optional), ESP-IDF 5.5 and Windows:
+Tests that need no hardware and no AWS account:
 
-1. Run `firmware/set-wifi.ps1`. It saves your WiFi name and password outside this repo, in `E:\esp\private`. Change the path in the script if you need to.
-2. Set the environment variable `KG_PRIVATE` to that folder.
-3. Build and flash `firmware/sender` to Board A and `firmware/receiver` to Board B with `idf.py`.
-4. Run `python sensing/third_test.py COM4`, with the port of Board B. A voice guides you through the test.
+```
+python -m unittest discover cloud/tests      # 34 tests on a pretend AWS (needs boto3 and moto)
+python presence/test_tracker.py              # 8 tests: who is home
+python presence/nearby/test_nearby.py        # 3 tests: the phone clue
+```
 
-`firmware/parts-test` checks the buzzer (D23) and the HC-SR04 distance sensor (Trig D18, Echo D19 through a resistor divider).
+`firmware/tests/guard_test.c` has 25 more checks of the board's decisions.
+
+## What is where
+
+| Folder | What's inside |
+|---|---|
+| [`firmware/`](firmware) | The boards' programs, in C: sensing, doorway, siren, family phones |
+| [`sensing/`](sensing) | The detection rule in Python, our tests and the real recordings |
+| [`cloud/`](cloud) | Everything in AWS, made by one template |
+| [`app/`](app) | The website and phone app: React, TypeScript, three.js |
+| [`presence/`](presence) | Who is home, from the phones on the WiFi |
+| [`docs/`](docs) | Writeup, tests and pictures |
+
+## Team hoho_coders
+
+**Vishal Raj** · **Pradhiksha** · **Khushi** · **Mounika**
+
+Made between 17 and 20 December 2026 for Winter Hacks 2026, by WeMakeDevs and AWS Builder Center.
 
 ## Credits
 
-- Tests 1 and 2 used Espressif's [esp-csi](https://github.com/espressif/esp-csi) example firmware (Apache 2.0), which is not copied into this repo. Our own firmware is in `firmware/` and is built with ESP-IDF 5.5.7.
-- Python libraries: NumPy and pySerial; boto3, moto and paho-mqtt for the AWS part and its tests.
-- App: React, Vite, TypeScript and three.js.
-- Font: Anek Latin by Ek Type (SIL Open Font License), from Fontsource.
-- AI tools: Claude Code wrote the code and helped with planning. ChatGPT was used for feedback on the idea.
+ESP-IDF and [esp-csi](https://github.com/espressif/esp-csi) by Espressif (our first two tests used its example; it is not copied here), NumPy, pySerial, boto3, moto, paho-mqtt, React, Vite, three.js, and the Anek Latin font by Ek Type. The tools we used are listed in the [writeup](docs/writeup.md#tools-and-other-peoples-work).

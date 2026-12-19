@@ -1,36 +1,55 @@
 # Khaali Ghar: a guard for your empty home, with no camera and no microphone
 
-**Try it:** https://main.d36blatdj0lq6j.amplifyapp.com/?demo#room (no login needed; it plays real recordings from our tests)
+- **Film (2:57):** https://youtu.be/OTMks5ek_do
+- **Live demo, no login needed:** https://main.d36blatdj0lq6j.amplifyapp.com/?demo#room
+- **Code:** https://github.com/vishalraj1703/khaali-ghar
 
-*DRAFT. Lines marked **[CHECK]** must be confirmed by a real test, or removed, before we submit.*
+[![Nobody home. WiFi knew.](images/film.jpg)](https://youtu.be/OTMks5ek_do)
 
 ## The problem
 
-In wedding season and winter holidays, whole families travel and the house stays empty for days. Families come back and can't
-even say when somebody came in. A camera could help, but many people don't want one in their bedroom, and it can be covered or stolen.
+Diwali, Christmas, any festival season: whole families travel, and the house stays empty for days. If somebody comes in, the family often finds out
+only when they are back, and can't even say when it happened.
 
-WiFi motion sensing is not new, and a cheap door sensor can ring a bell. What was missing for our families is what happens **next**: is
-it a thief, or an uncle with a key? Khaali Ghar asks the family first, then gets help, and keeps a record the police can use.
+A camera could help, but many people don't want one in their bedroom, and it can be covered or stolen. WiFi motion sensing is not new,
+and a cheap door sensor can ring a bell. What was missing for our families is what happens **next**: is it a thief, or an uncle with a key?
+
+**Who it's for:** families who leave home for a wedding, a festival or a holiday, and parents and grandparents who would rather hear an alert in Hindi than read an app.
 
 ## What we built
 
-Khaali Ghar ("empty house") notices movement from the WiFi that is already in the room.
+Khaali Ghar ("empty home" in Hindi) notices movement from the WiFi that is already in the room, and **asks before it shouts**.
 
-- **One small ESP32 board and the home's own router.** The router sends WiFi, and our board (Board B) measures how the signal arrives. A moving body
-  disturbs it, like a hand in water. The decision is made on Board B, so it also works without internet. We started with two boards. In our door test the router alone saw all 4 entries and the second
-  board saw none, so the family needs only one. Board A stays as an option for homes where the router is far away; its best place is still to be tested.
-  Board B works with whichever signals it hears: the router, Board A or both. It learns the empty room for each one, and a signal that drops out does not stop the other.
-- **A doorway sensor** (ultrasonic) tells us that someone crossed the door.
-- **Family phones.** Board B knows which family phones are on the home WiFi. When all have left, the guard turns on by itself.
-  Someone comes in and no family phone is there? Then it asks.
-- **It asks before it shouts.** "Someone came in and no family phone is here. Is it one of you?" The family answers YES or NO in
-  the app or on Telegram. After NO, or when nobody answers and it keeps moving, the buzzer sounds and a trusted neighbour is asked to check
-  **from outside**.
-- **Police Report.** Exact times of every step, ready to share. We can't tell the police who it was. We can tell them exactly when,
-  so they know which minutes of camera footage to look at.
-- **Replay, like a video but without a camera.** The report plays the incident again, second by second: the room, the door
-  sensor and the WiFi signals. AWS IoT Core saves the board's readings straight into DynamoDB while the guard is on or
-  something moves. They are deleted after 30 days. Our first real one has 153 seconds, with none missing.
+- **One small ESP32 board and the home's own router.** The router sends WiFi, and our board measures how it arrives. A moving body disturbs it,
+  like a hand in water. The board first learns the empty room, then looks for slow changes, like a person, and not fast ones, like a fan.
+- **A doorway sensor** (ultrasonic) tells us that somebody crossed the door.
+- **Family phones.** The board knows which family phones are on the home WiFi. When all have left, the guard turns on by itself.
+- **The question.** "Someone came in and no family phone is here. Is it one of you?" The family answers on Telegram or in the app. After NO, or when
+  nobody answers for 2 minutes and it keeps moving, the siren starts.
+- **The Police Report.** We can't tell the police who it was. We can tell them exactly when, so they know which minutes of camera footage to look at.
+- **The replay, like a video but without a camera.** The report plays the incident again, second by second: the room, the door and the WiFi.
+
+<img src="images/board-b.jpg" alt="Board B: an ESP32 with the ultrasonic sensor and the buzzer" height="460">
+
+*Our real board: one ESP32, the ultrasonic door sensor (top) and the buzzer (the black round part).*
+
+## Does it work? One real run
+
+19 December 2026, 9:26 PM. The real board, the real AWS, a real phone, and one of us as the thief. This is the run in our film.
+
+![The WiFi signal of this run](images/real-alarm.svg)
+
+| Time | What happened |
+|---|---|
+| 9:26:18 | The WiFi signal starts to rise while the door opens |
+| 9:26:20 | The doorway sensor: somebody crossed the door |
+| 9:26:21 | The family is asked, with YES and NO buttons and a Hindi voice message |
+| 9:26:33 | The signal reaches 44.8 times the empty room |
+| 9:26:39 | NO on Telegram, and the siren starts in the same second |
+| 9:26:54 | YES, and the siren stops |
+
+We ran the whole chain **6 times on 19 December, and it reached the siren 6 times**. In the first run Board A, our second board, was not connected:
+the home router and one board were enough. In our door test on 18 December, the router's WiFi alone saw all 4 entries.
 
 ## Where AWS fits
 
@@ -51,80 +70,48 @@ Khaali Ghar ("empty house") notices movement from the WiFi that is already in th
 We used the main idea of a blockchain (linked fingerprints) without running one: one family doesn't need a network of strangers to agree.
 We changed an event in the real AWS, and the report noticed. On a test copy of AWS we also rebuilt every fingerprint to hide the change. The locked copy still gave it away.
 
-### Made for more than one home
+**Built to grow.** There is no server of ours that could get too small: every part grows with the number of messages. So far it is made for one home.
+For many homes, each login still has to be connected to its own home. Every record already carries its home's id, and each board may only use its own topics.
 
-**Flexible.** Nothing about our test room is built into the sensing: Board B learns how *each* room feels when it is empty. In
-"Set up your room" a family arranges their own room (size, door, furniture, boards), gets tips for placing the boards, and presses
-"Learn my empty room". The 3D picture follows their layout. The picture is only a drawing; the sensing doesn't use it.
+**What it costs.** Our measured use times the AWS list prices in Mumbai, without the free tier: about **17 US cents** for all our tests until 19 December, 7:50 PM.
+One home, day and night, would be about **$8 a month** (our estimate, one message every second). Website hosting, sign-in and tax are not included.
 
-**Scalable.** There is no server of ours that could get too small. IoT Core, Lambda, Step Functions and DynamoDB (on-demand) grow with
-the number of messages, and we pay for what is used. The template already takes
-the home's id (`DeviceId`) as a setting. *So far it is made for one home.* For many homes in one system, we still have to connect each login to its own home, so that families never see each other's data.
-Every record already carries its home's id, and each board may only use its own topics.
+## We show what failed, too
 
-**Available.** Lambda, DynamoDB and S3 store and run in several data centres (Availability Zones) of a region, without extra work from us.
-At home, the decision and the buzzer are on Board B, so they work without internet. Events from an outage are sent later. If the board itself
-goes silent, AWS tells the family.
-
-**It runs in AWS now.** On 19 December a laptop played Board B, with the board's own certificate and recorded signals. The question was ready for the app in
-1 to 2 seconds, NO and YES reached the board's topic, and the Police Report matched every locked copy.
-
-**The whole chain with the real Board B, 19 December, 1:51 PM, the first of four.** Guard on from the app, room empty, then one of us came in through the door. Board A was not connected: the home router's WiFi and the doorway sensor were enough.
-
-| Time | What happened |
+| What went wrong | What we did |
 |---|---|
-| 1:51:41 | Board B: "Someone came in through the door. Is it one of you?" The doorway sensor and the WiFi agreed |
-| 1:51:46 | AWS started the question, 5 seconds later |
-| 1:53:05 | NO on the app, and the alarm started on the board in the same second |
-| 1:53:12 | YES on the app, and the alarm stopped |
+| Our first rule missed slow walking and a door opening (17 Dec) | Now the board learns the empty room first |
+| We tried to measure the distance to a person with ultrasound. Clothes swallow the sound (18 Dec) | We use that sensor only for "the doorway was crossed" |
+| 7 false movements in 30 minutes of empty room (18 Dec) | We raised the limit from 2× to 3×. The next day: 2, both from the optional Board A on a wall shared with the kitchen |
+| After we moved the doorway sensor, it said "crossed" nearly all the time (19 Dec) | It learns its whole normal range, and corrects itself in about a minute |
+| After YES the bot stayed quiet for 30 minutes and didn't say so. It looked broken (19 Dec) | Now it tells the family |
 
-The Police Report has these events, and each one matches its locked copy.
+We also took the power away from the board: the family got a message 45 seconds after its last reading (tested once).
+Every test is in [tests.md](tests.md).
 
-## Our tests, also the failed ones
-
-| Test | Result |
-|---|---|
-| Fixed limit, new recordings (17 Dec) | **Failed**: missed slow walking and a door opening. We changed the rule so that the board learns the empty room first |
-| New rule, locked before the test (17 Dec) | Saw slow walking, walking with the fan on, and the door. Quiet with only the fan running. **Missed** a person standing still. **False alert** from a fan slowing down |
-| Measuring the distance to a person (18 Dec) | **Failed**: clothes swallow the sound. We now use that sensor only for "the doorway was crossed" |
-| Coming in through the door, 4 times (18 Dec) | Doorway sensor 4 of 4, router WiFi 4 of 4 (14 to 20 times the empty room), **Board A's WiFi 0 of 4**. Where the router is weak, we depend on the doorway sensor |
-| 30 minutes of empty room (18 Dec) | **Failed**: 7 short false movements. We raised the limit from 2x to 3x the empty room. In the same log, 3x was only reached for single seconds, and the rule needs 3 in a row |
-| Fan or person, on our 17 Dec recordings | Walking looked like a person 100% of the time, only the fan looked like a fan 96%. The limit was chosen from the same recordings |
-| Fan slowing down, with the new limit | **Still a false alert** |
-| The whole chain on the real board and AWS (19 Dec) | 4 real alarms, all worked: three with NO, one where nobody answered for 2 minutes. In the third the doorway sensor noticed at 5:04:08 PM and the family was asked 2 seconds later. One of the four was answered by a parent |
-| A phone in a pocket (19 Dec) | The phone was almost silent. The WiFi saw the walking person in all 20 readings we logged, at 4 to 18 times the empty room. [Details](phone-nearby-test.md) |
-| Doorway sensor after it was moved (19 Dec) | **Failed**: two surfaces answered in turn and it said "crossed" nearly all the time. It now learns the whole normal range, and still sees 4 of 4 recorded entries. **Failed again** when somebody stood near the door while it learned: it then said "crossed" for half an hour. Now it corrects itself in about a minute |
-| 30 minutes of empty room again, 3x limit, read through AWS (19 Dec) | **2 short false movements**, down from 7. Both came from the optional Board A, which hung on a wall shared with the kitchen: WiFi passes through walls. The router's signal was above 3x for 3 single seconds only, so alone it would not have reported movement. The doorway sensor had 0 false crossings |
-| Telegram (19 Dec) | The question and the Hindi voice message reached a real phone. The neighbour message is not tested yet |
-| Power cut (19 Dec) | We took the power away from Board B. 45 seconds after its last reading, Telegram said that the home device is offline. One test |
-| **[CHECK]** Walking test: 2 normal and 2 slow entries, night guard, away guard | ___ |
-
-One real room and one person. Other rooms can be set up, but we have not tested the sensing there. This is a prototype, not a certified burglar alarm.
-
-## What it can't do
-
-- It knows that something moved, not who or where. The walking figure in the app is only a drawing, and the app says so.
-- It can miss someone who stands completely still.
-- A pet, or a fan that is slowing down after it was switched off, can look like a person. Switch fans off before you leave.
-- It sees phones only if they join the home WiFi.
-- The router and the board need power. A power cut is reported, but nothing is watched during it.
+**What it still can't do.** It misses a person who stands completely still. A pet, or a fan that is slowing down, can look like a person. It knows that something moved, not who or where:
+the walking figure in the app is only a drawing, and the app says so. We tested it in one real room, mostly with one person. The message to the neighbour, the night guard at night and
+a fresh live fan test are not done yet. It's a student prototype, not a certified burglar alarm.
 
 ## What we learned
 
-**[Each of us: one honest sentence.]**
+- **Test with new recordings.** Our first rule looked perfect on the data we built it from, and failed on the next recordings.
+- **Fewer parts can be better.** We planned two boards. Our own test showed that the router and one board do the job.
+- **An alarm needs words.** The board was right, but a silent bot or an unclear status made it look broken to the family.
 
 ## What's next
 
-Many homes in one system, more rooms per home, a battery, and recognising the family by how they walk. Researchers have shown this with WiFi; we have not tried it.
+More rooms per home, many homes in one system, a battery, and tests in other homes.
 
 ## Team hoho_coders
 
-- **Vishal:** boards, wiring, testing, AWS and putting it together
+- **Vishal Raj:** boards, wiring, testing, AWS and putting it together
 - **Pradhiksha:** phone detection
-- **Khushi:** the app: sign-in page, demo and Home screen
-- **Mounika:** Telegram bot **[CHECK]**
+- **Khushi:** the app's sign-in page, demo and Home screen, and the idea of the replay
+- **Mounika:** the Telegram guide
 
-## AI tools and other people's work
+## Tools and other people's work
 
-- **Claude Code** (Anthropic) wrote most of the code with us and helped with planning, tests and this text. **ChatGPT** gave feedback on the idea.
-- ESP-IDF and esp-csi (Espressif), NumPy, pySerial, React, Vite, three.js, Anek Latin font (Ek Type). Details are in the README.
+- **AI tools:** Claude Code assisted with code, documents and smaller tasks such as editing the film. ChatGPT gave feedback on the idea.
+- **The film:** the voice is Kokoro, an open source text-to-speech voice. The film was made with HyperFrames and FFmpeg.
+- **Code:** ESP-IDF and esp-csi (Espressif), NumPy, pySerial, boto3, moto, paho-mqtt, React, Vite, three.js, and the Anek Latin font (Ek Type).

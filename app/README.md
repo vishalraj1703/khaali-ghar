@@ -48,7 +48,3 @@ public/                manifest, service worker and icons (for "Add to Home scre
 - Every status has an icon and words, not only a colour. Buttons are at least 44 pixels tall.
   Works from 360 pixels wide.
 - No passwords, keys or tokens in the code. Sample data uses made-up names only.
-
-## AI tools used
-
-- Claude Code (Anthropic) wrote the code with us and helped with planning.

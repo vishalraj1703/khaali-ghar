@@ -1,6 +1,6 @@
 # The replay, and how we tested the app
 
-The replay was Khushi's idea. This page was written with Claude Code.
+The replay was Khushi's idea.
 
 ## Why a replay
 
