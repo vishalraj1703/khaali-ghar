@@ -25,6 +25,7 @@ export interface HomeData {
   live: Live | null;
   recent: number[]; // movement level, one per second, last 60 seconds
   signs: Sign[]; // the same seconds as `recent`
+  doorAt: string | null; // when the door sensor last saw a crossing, since the app was opened
   offline: boolean;
   alert: Alert | null;
 }
@@ -43,6 +44,7 @@ export function useHome(): HomeData {
   const [live, setLive] = useState<Live | null>(null);
   const [recent, setRecent] = useState<number[]>(() => (isDemo() ? quietMinute : []));
   const [signs, setSigns] = useState<Sign[]>(() => (isDemo() ? quietMinute.map(() => ({ like: "none", door: false })) : []));
+  const [doorAt, setDoorAt] = useState<string | null>(null);
   const [lastUpdate, setLastUpdate] = useState(Date.now); // starts when we begin waiting
   const [alert, setAlert] = useState<Alert | null>(null);
   const now = useNow();
@@ -52,6 +54,7 @@ export function useHome(): HomeData {
       api.subscribeLive((l) => {
         setLive(l);
         setLastUpdate(Date.now());
+        if (l.doorway === "crossed") setDoorAt(l.ts);
         setRecent((r) => [...r, l.level].slice(-GRAPH_SECONDS));
         setSigns((s) => [...s, signOf(l)].slice(-GRAPH_SECONDS));
       }),
@@ -61,7 +64,7 @@ export function useHome(): HomeData {
 
   // The demo never looks offline. Live: offline if the device says so or goes silent.
   const offline = !isDemo() && (now - lastUpdate > OFFLINE_AFTER_MS || live?.online === false);
-  return { live, recent, signs, offline, alert };
+  return { live, recent, signs, doorAt, offline, alert };
 }
 
 // The family's room. undefined = still loading, null = not arranged yet.

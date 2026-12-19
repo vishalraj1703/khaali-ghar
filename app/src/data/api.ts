@@ -19,7 +19,6 @@ export const setArmed: DataSource["setArmed"] = (on) => source.setArmed(on);
 export const setAutomatic: DataSource["setAutomatic"] = () => source.setAutomatic();
 export const expectSomeone: DataSource["expectSomeone"] = (minutes) => source.expectSomeone(minutes);
 export const simulateMovement: DataSource["simulateMovement"] = () => source.simulateMovement();
-export const simulateFan = () => source.simulateFan?.();
 export const getReport: DataSource["getReport"] = (id) => source.getReport(id);
 export const learnDevices: DataSource["learnDevices"] = () => source.learnDevices();
 export const getLayout: DataSource["getLayout"] = () => source.getLayout();

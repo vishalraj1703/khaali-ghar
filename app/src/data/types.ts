@@ -99,7 +99,6 @@ export interface DataSource {
   setAutomatic(): Promise<void>; // guard on when all family phones leave, off when one is back
   expectSomeone(minutes: number): Promise<void>;
   simulateMovement(): Promise<void>;
-  simulateFan?(): Promise<void>; // demo only: a real home has a real fan
   getFamily(): Promise<Family>;
   getReport(alertId: string): Promise<Report>;
   learnDevices(): Promise<void>; // everything on the home WiFi now is ours

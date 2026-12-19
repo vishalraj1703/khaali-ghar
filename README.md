@@ -11,9 +11,8 @@ Built for Winter Hacks 2026 by team hoho_coders.
 ## See it in one minute
 
 1. Open **https://main.d36blatdj0lq6j.amplifyapp.com/?demo#room**. No login needed for the demo.
-2. Press **Simulate a fan**. The signal changes, but nobody is asked.
-3. Press **Simulate movement**. Somebody comes in, and the app asks the family. Answer **NO**.
-4. Open **History**, then the Police Report. Open **How** for our real test and the way of an alert through AWS.
+2. Press **Simulate movement**. Somebody comes in, and the app asks the family. Answer **NO**.
+3. Open **History**, then the Police Report. Open **How** for our real test and the way of an alert through AWS.
 
 The signals in the demo are real recordings from our tests, unchanged. The family, the times and the AWS answers in the demo are made up.
 

@@ -37,7 +37,7 @@ export function RoomNow({ home }: { home: HomeData }) {
 }
 
 export function Room({ home }: { home: HomeData }) {
-  const { live, offline } = home;
+  const { live, offline, doorAt } = home;
   const door = offline ? null : live?.doorway;
   return (
     <>
@@ -46,15 +46,15 @@ export function Room({ home }: { home: HomeData }) {
       </div>
       <div className="col">
         <LiveGraph home={home} />
+        <Meter
+          name="Door sensor (ultrasonic)"
+          icon="room"
+          tone={door === "crossed" ? "move" : door ? "quiet" : "warn"}
+          text={door === "crossed" ? "Something is in the doorway now" : door ? `Nobody in the doorway${doorAt ? `. Last crossed at ${new Date(doorAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit" })}` : ""}` : "Getting ready"}
+        />
         <TryIt home={home} />
         <LinkMeter name="WiFi from our sender" link={offline ? undefined : live?.links.A} like={live?.like} extra={!!live?.links.R?.ok && !offline} />
         <LinkMeter name="WiFi from the home router" link={offline ? undefined : live?.links.R} like={live?.like} />
-        <Meter
-          name="Doorway sensor"
-          icon="room"
-          tone={door === "crossed" ? "move" : door ? "quiet" : "warn"}
-          text={door === "crossed" ? "Something crossed the doorway" : door ? "Nobody in the doorway" : "Getting ready"}
-        />
         <p className="sub hint">1× means like the empty room. At the small mark (3×) or more, something moved.</p>
       </div>
     </>

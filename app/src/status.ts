@@ -30,7 +30,7 @@ export function statusOf({ live, offline, alert }: HomeData): Status {
   const guardOff = live.armed ? "" : " Guard is off, so nobody will be asked.";
   switch (live.state) {
     case "quiet":
-      return { tone: "quiet", icon: "check", title: "All quiet", detail: (live.like === "fan" ? "The signal looks like a fan: fast and steady. No alarm." : live.mode === "away" ? "No movement in the empty home." : live.mode === "night" ? "Night guard is on. We ask if someone comes in through the door." : "No movement right now.") + guardOff };
+      return { tone: "quiet", icon: "check", title: "All quiet", detail: (live.mode === "away" ? "No movement in the empty home." : live.mode === "night" ? "Night guard is on. We ask if someone comes in through the door." : "No movement right now.") + guardOff };
     case "checking":
       return { tone: "warn", icon: "checking", title: "Checking movement", detail: (live.doorway === "crossed" ? "Someone crossed the doorway." : "Something changed.") + " Watching for a few seconds." + guardOff };
     case "movement":

@@ -14,7 +14,8 @@ export function How({ home }: { home: HomeData }) {
 
   const steps: { icon: IconName; title: string; by: string; text: string; active: boolean; tone?: string }[] = [
     { icon: "waves", title: "WiFi fills the room", by: "The home router", text: "A moving body disturbs the WiFi, like a hand in water.", active: on, tone: moving ? "move" : "quiet" },
-    { icon: "checking", title: "Board B notices", by: "Small board at home", text: "It compares the WiFi with the empty room. A sensor also watches the doorway.", active: on, tone: moving ? "move" : "quiet" },
+    { icon: "room", title: "A sensor watches the door", by: "Ultrasonic sensor on Board B", text: "It sends sound that is too high to hear and measures the echo. When someone crosses, the echo changes.", active: on && live.doorway !== null, tone: on && live.doorway === "crossed" ? "move" : "quiet" },
+    { icon: "checking", title: "Board B notices", by: "Small board at home", text: "It compares the WiFi with the empty room. Steady noise, like a fan, is ignored.", active: on, tone: moving ? "move" : "quiet" },
     { icon: "lock", title: "Safe line to the cloud", by: "AWS IoT Core", text: "Encrypted, with a certificate for the board. If the power is cut, AWS notices and tells you.", active: on },
     { icon: "history", title: "Remember and decide", by: "AWS Lambda, DynamoDB and S3", text: "Keeps the latest status and the history. Each event gets a fingerprint linked to the one before, and a copy goes to locked storage (Amazon S3), so nobody can secretly change it.", active: on },
     { icon: "flow", title: "Ask and wait", by: "AWS Step Functions", text: "Asks the family, waits for an answer, and knows what to do if nobody replies.", active: asking || alarm, tone: alarm ? "move" : "warn" },
