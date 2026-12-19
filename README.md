@@ -39,7 +39,13 @@ The signals in the demo are real recordings from our tests. The family, the time
 
 Somebody opened the door, and **one second after the doorway was crossed the family was asked**. 18 seconds later they pressed NO, and the siren started in the same second. The second hill is the thief moving again.
 
-We did this with the real board and the real AWS **6 times on 19 December. It reached the siren 6 times.**
+On that day the real board asked us 13 times. This is all of them, from the history in AWS:
+
+| The answer | How often | Siren |
+|---|---|---|
+| **NO**, or no reply for 2 minutes | 6 | Started **6 of 6** times |
+| **YES, it's us** | 6 | Stayed quiet **6 of 6** times |
+| The board restarted while it was waiting | 1 | Stayed quiet. We don't count this one as a success |
 
 ## How can WiFi notice a person?
 

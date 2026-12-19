@@ -48,7 +48,7 @@ Khaali Ghar ("empty home" in Hindi) notices movement from the WiFi that is alrea
 | 9:26:39 | NO on Telegram, and the siren starts in the same second |
 | 9:26:54 | YES, and the siren stops |
 
-We ran the whole chain **6 times on 19 December, and it reached the siren 6 times**. In the first run Board A, our second board, was not connected:
+On that day the real board asked us 13 times. After NO (4 times) or no reply (2 times) the siren started **6 of 6 times**. After YES it stayed quiet **6 of 6 times**. Once the board restarted while it was waiting, and that question got no answer. In the first run Board A, our second board, was not connected:
 the home router and one board were enough. In our door test on 18 December, the router's WiFi alone saw all 4 entries.
 
 ## Where AWS fits
