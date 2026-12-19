@@ -1,10 +1,14 @@
 // A walking figure made of light. It is a drawing: we know that something moves, not where, who or what it is.
-// Only its entry through the door follows a real sensor (the doorway was crossed).
+// Only its way in and out through the door follows a real sensor (the doorway was crossed). Like the board itself:
+// a crossing after a quiet room means somebody came in, a crossing after movement inside means somebody went out.
 
 import { CapsuleGeometry, Color, Group, Mesh, ShaderMaterial, SphereGeometry } from "three";
 import type { Route } from "./route";
 
 const SPEED = 1.15; // along the floor, per second
+const HURRY = 3.4; // real walking speed on the way out, because the real person is at the door already
+const INSIDE = 8; // seconds inside before a crossing counts as going out
+const BACK = 8; // still movement this long after it left: then somebody is in there after all
 
 const material = () =>
   new ShaderMaterial({
@@ -37,7 +41,7 @@ void main() {
 
 export interface Figure {
   group: Group;
-  step(dt: number, visible: boolean, atDoor: boolean, still: boolean): void;
+  step(dt: number, visible: boolean, atDoor: boolean, still: boolean): boolean; // true while it walks out: keep the door open
 }
 
 // `unit`: how much of the 3D world one metre is.
@@ -82,6 +86,8 @@ export function makeFigure(route: Route, unit: number): Figure {
   let alpha = 0;
   let walked = 0;
   let wasDoor = false;
+  let mode: "in" | "leaving" | "gone" = "in";
+  let since = 0; // seconds in this mode
   let todo: [number, number][] = []; // the corners still to walk to, in metres
   let goal: [number, number] = [0, 0]; // runs ahead along the path; the body follows it softly
   const here = { x: 0, z: 0 };
@@ -92,19 +98,27 @@ export function makeFigure(route: Route, unit: number): Figure {
 
   return {
     group,
-    step(dt, visible, atDoor, still) {
-      if (visible && alpha < 0.15 && ((atDoor && !wasDoor) || !group.visible)) {
+    step(dt, moving, atDoor, still) {
+      const crossed = atDoor && !wasDoor;
+      since = mode === "in" && !group.visible ? 0 : since + dt;
+      if (mode === "in" && crossed && !still && since > INSIDE) {
+        [mode, since] = ["leaving", 0];
+        todo = route.out(goal);
+      } else if (mode === "leaving" && !todo.length && Math.hypot(goal[0] - here.x, goal[1] - here.z) < 0.15) [mode, since] = ["gone", 0];
+      else if (mode === "gone" && (crossed || !moving || since > BACK) && alpha < 0.15) [mode, since] = ["in", 0];
+      const visible = mode === "leaving" || (mode === "in" && moving);
+      if (visible && alpha < 0.15 && (crossed || !group.visible)) {
         todo = atDoor && !still ? route.entry.slice(1) : []; // the doorway was crossed: come in through the door
         jump(atDoor && !still ? route.entry[0] : route.some());
       }
       wasDoor = atDoor;
       alpha += ((visible ? 1 : 0) - alpha) * (1 - Math.exp(-dt * 3));
       group.visible = alpha > 0.01;
-      if (!group.visible) return;
+      if (!group.visible) return false;
 
       if (!still) {
-        if (!todo.length) todo = route.next(goal);
-        let left = (dt * SPEED) / unit;
+        if (!todo.length && mode === "in") todo = route.next(goal);
+        let left = (dt * SPEED * (mode === "leaving" ? HURRY : 1)) / unit;
         while (left > 0 && todo.length) {
           const [dx, dz] = [todo[0][0] - goal[0], todo[0][1] - goal[1]];
           const long = Math.hypot(dx, dz);
@@ -136,6 +150,7 @@ export function makeFigure(route: Route, unit: number): Figure {
       });
       skin.uniforms.alpha.value = alpha;
       skin.uniforms.time.value += still ? 0 : dt;
+      return mode === "leaving";
     },
   };
 }

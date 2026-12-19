@@ -10,6 +10,7 @@ import { Icon } from "../components/Icon";
 import { Switch } from "../components/Switch";
 import { HouseSignal } from "../components/HouseSignal";
 import { LiveGraph } from "../components/LiveGraph";
+import { TryIt } from "../components/TryIt";
 import { RoomNow } from "./Room";
 import { Start } from "../components/Start";
 import { AlertBanner } from "../components/AlertBanner";
@@ -49,7 +50,7 @@ export function Home({ home }: { home: HomeData }) {
         </section>
         {alert && <AlertBanner alert={alert} />}
         {!isDemo() && <Start online={!!live && !offline} />}
-        <LiveGraph recent={home.recent} off={!live || offline} />
+        <LiveGraph home={home} />
       </div>
 
       <div className="col">
@@ -81,14 +82,7 @@ export function Home({ home }: { home: HomeData }) {
         </button>
       )}
 
-      <button
-        className="btn big"
-        onClick={() => api.simulateMovement().catch(() => {})}
-        disabled={!live || offline || live.state !== "quiet"}
-      >
-        <Icon name="waves" /> Simulate movement
-      </button>
-      <p className="sub hint">A test: pretends that something moved at home.</p>
+      <TryIt home={home} />
 
       <section className="card row">
         <span className="row-icon">

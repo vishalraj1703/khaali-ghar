@@ -4,7 +4,7 @@
 
 import type { Alert, DataSource, Family, HomeEvent, Live, Report, State } from "./types";
 import { isoAt, isoNow } from "./time";
-import recording from "./recording.json"; // { empty: number[], walking: number[] }, 1 per second, 1 = empty room
+import recording from "./recording.json"; // { empty, walking, fan: number[] }, 1 per second, 1 = empty room
 
 const ASK_MS = 2 * 60_000; // family has 2 minutes to answer
 const CHECK_MS = 3_000; // "checking" lasts 3 seconds before it counts as movement
@@ -19,6 +19,7 @@ let automatic = true;
 let pausedUntil = 0; // "Expecting someone" pause
 let alert: Alert | null = null;
 let learningUntil = 0; // the demo learns for a few seconds only
+let fanUntil = 0; // "Simulate a fan"
 let step = 0;
 let distanceCm: number | null = null;
 let lastLive: Live = makeLive();
@@ -75,7 +76,9 @@ function pick(list: number[], min: number, max: number) {
 
 function makeLive(): Live {
   const level =
-    phase === "quiet"
+    phase === "quiet" && Date.now() < fanUntil
+      ? pick(recording.fan, 0, 9)
+      : phase === "quiet"
       ? pick(recording.empty, 0, 1.8)
       : phase === "checking"
         ? pick(recording.walking, 1.5, 2.5)
@@ -87,6 +90,7 @@ function makeLive(): Live {
     online: true,
     armed,
     state: phase,
+    like: phase !== "quiet" ? "person" : Date.now() < fanUntil ? "fan" : "none",
     level: round(level),
     links: {
       A: { ok: true, level: round(level) },
@@ -96,7 +100,7 @@ function makeLive(): Live {
     mode: armed ? "away" : "home",
     setMode: automatic ? "auto" : armed ? "away" : "home",
     learning: Date.now() < learningUntil,
-    doorway: Date.now() < learningUntil ? null : phase === "checking" ? "crossed" : "clear",
+    doorway: Date.now() < learningUntil ? null : phase === "checking" || (phase === "movement" && phaseEndsAt && Date.now() > phaseEndsAt - 5_000) ? "crossed" : "clear", // comes in, and goes out
     alert: alert?.status === "waiting" ? "asking" : alert?.status === "alarm" ? "alarm" : "none",
     familyHome: false, // everyone is away in the demo
   };
@@ -210,6 +214,11 @@ export const mock: DataSource = {
     phase = "checking";
     phaseEndsAt = Date.now() + CHECK_MS;
     tick(); // show "checking" at once
+  },
+
+  async simulateFan() {
+    if (phase === "quiet" && Date.now() >= learningUntil) fanUntil = Date.now() + 25_000;
+    tick();
   },
 
   async getFamily(): Promise<Family> {

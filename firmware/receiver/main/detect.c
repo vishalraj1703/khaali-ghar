@@ -128,8 +128,8 @@ static bool bands(link_buf_t *b, int64_t now, float *qs, float *qf)
 
 void det_step(int64_t now, float limit_x, det_status_t *o)
 {
-    static int run;
-    bool any = false, learning = false; float level = 0; int left = 0, learned = 0;
+    static int run, fan;
+    bool any = false, fast = false, learning = false; float level = 0; int left = 0, learned = 0;
     for (int i = 0; i < DET_LINKS; i++) {
         det_link_t *d = &o->link[i]; float qs, qf;
         memset(d, 0, sizeof *d);
@@ -159,11 +159,13 @@ void det_step(int64_t now, float limit_x, det_status_t *o)
         d->learned = true;
         d->slow_x = qs / bs; d->fast_x = qf / bf;
         d->person_like = d->slow_x >= limit_x && d->slow_x / d->fast_x >= RATIO;
+        fast |= d->fast_x >= FAN_X;
         any |= d->person_like; if (d->slow_x > level) level = d->slow_x;
     }
     learning = !learned;      // one learned link is enough, so a link that drops out and returns never blinds the other
     run = learning ? 0 : (any ? run + 1 : 0);
-    o->run = run; o->level = level; o->learning_left = learning ? (left ? left : LEARN_STEPS) : 0;
+    fan = !learning && fast && !any ? fan + 1 : 0;
+    o->run = run; o->fan = fan; o->level = level; o->learning_left = learning ? (left ? left : LEARN_STEPS) : 0;
 }
 
 void det_relearn(void)

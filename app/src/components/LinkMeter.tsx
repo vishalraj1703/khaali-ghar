@@ -1,18 +1,20 @@
 // One WiFi link or the doorway sensor, with a bar that follows the signal.
 
+import type { Like } from "../data/types";
 import { Icon, type IconName } from "./Icon";
 
 const full = (level: number) => Math.min(1, Math.max(0.03, Math.log(Math.max(level, 1)) / Math.log(20)));
 
-export function LinkMeter({ name, link }: { name: string; link?: { ok: boolean; level: number } }) {
+export function LinkMeter({ name, link, like }: { name: string; link?: { ok: boolean; level: number }; like?: Like }) {
   const ok = !!link?.ok;
-  const moving = ok && link.level >= 3;
+  const fan = like === "fan";
+  const moving = ok && !fan && link.level >= (like === "person" ? 2 : 3); // once it looks like a person, less is enough
   return (
     <Meter
       name={name}
-      tone={!ok ? "warn" : moving ? "move" : "quiet"}
-      icon={!ok ? "wifiOff" : moving ? "waves" : "wifi"}
-      text={!ok ? "Not heard right now" : moving ? "Disturbed: something is moving" : "Steady, like an empty room"}
+      tone={!ok || fan ? "warn" : moving ? "move" : "quiet"}
+      icon={!ok ? "wifiOff" : moving || fan ? "waves" : "wifi"}
+      text={!ok ? "Not heard right now" : fan ? "Fast and steady, like a fan" : moving ? "Disturbed: something is moving" : "Steady, like an empty room"}
       value={ok ? `${link.level.toFixed(1)}×` : ""}
       fill={ok ? full(link.level) : 0}
       mark={full(3)}

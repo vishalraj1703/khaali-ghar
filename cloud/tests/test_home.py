@@ -25,6 +25,7 @@ class Base(unittest.TestCase):
         self.sent, self.cmds, self.flows, self.resumed = [], [], [], []
         def patch(name, fn): p = mock.patch.object(home, name, fn); p.start(); self.addCleanup(p.stop)
         patch("tg_call", lambda method, **b: self.sent.append((method, b)) or {"ok": 1})
+        self.spoken = []; self.speak = home.speak; patch("speak", lambda what, chats: self.spoken.append((what, list(chats))))
         patch("command", lambda name, **m: self.cmds.append((name, m)))
         patch("finish_wait", lambda a, ans, by: self.resumed.append((a.get("token"), ans)) or True)
         p = mock.patch.object(home.time, "sleep"); p.start(); self.addCleanup(p.stop)
@@ -97,6 +98,14 @@ class TestQuestion(Base):
     def test_neighbour_not_set_up_is_said_honestly(self):
         home._tg["neighbour"] = None; self.ask(); self.live(alert="alarm"); home.step({"do": "neighbour", "alert": self.alert})
         self.assertIn("could NOT reach", self.texts(11)[-1]); self.assertNotIn("neighbour_told", self.kinds())
+
+    def test_voice_after_the_text(self):
+        self.ask(); self.assertEqual(self.spoken, [("door", [11, 12])])
+        self.live(alert="alarm"); home.step({"do": "neighbour", "alert": self.alert}); self.assertEqual(self.spoken[1:], [("neighbour", [99]), ("alarm", [11, 12])])
+
+    def test_broken_voice_never_stops_the_alert(self):
+        with mock.patch.object(home, "speak", self.speak), mock.patch.object(home.boto3, "client", side_effect=OSError):
+            home.speak("door", [11])
 
     def test_works_without_telegram(self):
         with mock.patch.object(home, "telegram", lambda: None):

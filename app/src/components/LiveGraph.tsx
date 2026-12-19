@@ -1,32 +1,51 @@
 // The last minute of real readings, sliding smoothly to the left. Above the dashed line = movement.
+// Below it three rows show what each second looked like: the doorway sensor, and the two kinds of WiFi change
+// that our recordings can tell apart (slow like a person, fast and steady like a fan).
 
 import { useEffect, useRef } from "react";
+import { signOf, type HomeData, type Sign } from "../data/hooks";
+import { Icon, type IconName } from "./Icon";
 
+const ROWS = ["Door", "Person", "Fan"];
+const ROW = 24;
 const SECONDS = 60;
 const LIMIT = 3;
 const [LOW, HIGH] = [0.6, 14];
 const height = (level: number) => Math.log(Math.min(HIGH, Math.max(LOW, level)) / LOW) / Math.log(HIGH / LOW);
 
-export function LiveGraph({ recent, off }: { recent: number[]; off: boolean }) {
+function words({ live, offline }: HomeData): [IconName, string, string] {
+  if (!live || offline) return ["wifiOff", "No signal", "warn"];
+  if (live.learning) return ["checking", "Learning the empty room", "quiet"];
+  const { like, door } = signOf(live);
+  if (door) return ["room", like === "person" ? "Someone in the doorway, moving" : "Something in the doorway", "move"];
+  if (like === "person") return ["waves", "Moves like a person", "move"];
+  if (like === "fan") return ["fan", "Fast and steady, like a fan", "warn"];
+  return ["check", "Calm, like the empty room", "quiet"];
+}
+
+export function LiveGraph({ home }: { home: HomeData }) {
+  const { recent, signs } = home;
+  const off = !home.live || home.offline;
   const canvas = useRef<HTMLCanvasElement>(null);
-  const data = useRef({ points: recent, at: 0, off });
+  const data = useRef<{ points: number[]; signs: Sign[]; at: number; off: boolean }>({ points: recent, signs, at: 0, off });
 
   useEffect(() => {
-    data.current = { points: recent, at: performance.now(), off };
-  }, [recent, off]);
+    data.current = { points: recent, signs, at: performance.now(), off };
+  }, [recent, signs, off]);
 
   useEffect(() => {
     const el = canvas.current!;
     const c = el.getContext("2d")!;
     const css = getComputedStyle(el);
     const color = (name: string) => css.getPropertyValue(name).trim();
-    const [quiet, move, line, grey] = [color("--quiet"), color("--move"), color("--mut"), color("--line")];
+    const [quiet, move, warn, line, grey, ink] = ["--quiet", "--move", "--warn", "--mut", "--line", "--ink"].map(color);
+    const font = `600 12px ${css.fontFamily}`;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let [w, h, frame, last, seen] = [0, 0, 0, 0, false];
+    let [w, h, full, frame, last, seen] = [0, 0, 0, 0, 0, false];
 
     const draw = (now: number) => {
-      const { points, at, off: dead } = data.current;
-      c.clearRect(0, 0, w, h);
+      const { points, signs: kinds, at, off: dead } = data.current;
+      c.clearRect(0, 0, w, full);
       const y = (v: number) => h - 6 - height(v) * (h - 16);
       const limit = y(LIMIT);
       c.setLineDash([3, 6]);
@@ -52,12 +71,16 @@ export function LiveGraph({ recent, off }: { recent: number[]; off: boolean }) {
       area.lineTo(x(points.length - 1), h);
       area.lineTo(x(0), h);
       area.closePath();
-      // the same curve twice: green below the limit, red above it
-      for (const [top, bottom, paint] of [[limit, h, dead ? grey : quiet], [0, limit, dead ? grey : move]] as const) {
+      // the same curve in parts: green below the limit, red above it, amber while it looks like a fan
+      const isFan = (i: number) => kinds[i]?.like === "fan";
+      const zone = (top: number, bottom: number, fan: boolean) => {
+        const p = new Path2D();
+        points.forEach((_, i) => isFan(i) === fan && p.rect(x(i) - step / 2, top, step + (i === points.length - 1 ? step : 0.5), bottom - top));
+        return p;
+      };
+      for (const [part, paint] of [[zone(limit, h, false), dead ? grey : quiet], [zone(0, limit, false), dead ? grey : move], [zone(0, h, true), dead ? grey : warn]] as const) {
         c.save();
-        c.beginPath();
-        c.rect(0, top, w, bottom - top);
-        c.clip();
+        c.clip(part);
         c.globalAlpha = 0.16;
         c.fillStyle = paint;
         c.fill(area);
@@ -68,6 +91,47 @@ export function LiveGraph({ recent, off }: { recent: number[]; off: boolean }) {
         c.stroke(path);
         c.restore();
       }
+
+      // the rows: a solid block for the door, slow waves for a person, quick small ones for a fan
+      const is = [(s: Sign) => s.door, (s: Sign) => s.like === "person", (s: Sign) => s.like === "fan"];
+      ROWS.forEach((name, row) => {
+        const y0 = h + 8 + row * ROW;
+        const mid = y0 + ROW / 2 - 2;
+        const paint = dead ? grey : row === 2 ? warn : move;
+        c.fillStyle = grey;
+        c.globalAlpha = 0.5;
+        c.fillRect(0, mid, w, 1);
+        c.globalAlpha = 1;
+        for (let i = 0; i < kinds.length; i++) {
+          if (!is[row](kinds[i])) continue;
+          const from = i;
+          while (i + 1 < kinds.length && is[row](kinds[i + 1])) i++;
+          const [a, b] = [x(from) - step / 2, Math.min(w, x(i) + step / 2)];
+          c.fillStyle = c.strokeStyle = paint;
+          if (!row) {
+            c.beginPath();
+            c.roundRect(a, y0 + 2, Math.max(6, b - a), ROW - 8, 4);
+            c.fill();
+            continue;
+          }
+          const [long, tall] = row === 1 ? [22, 7] : [5, 4];
+          c.lineWidth = row === 1 ? 2.5 : 1.5;
+          c.beginPath();
+          for (let p = a; p <= b; p += 1) c.lineTo(p, mid + Math.sin(((p - a) / long) * 2 * Math.PI) * tall);
+          c.stroke();
+        }
+        c.font = font;
+        const wide = c.measureText(name).width + 34;
+        const fade = c.createLinearGradient(0, 0, wide, 0);
+        fade.addColorStop(0.75, "#000");
+        fade.addColorStop(1, "transparent");
+        c.fillStyle = fade;
+        c.globalCompositeOperation = "destination-out"; // clear the place behind the name
+        c.fillRect(0, y0 - 2, wide, ROW);
+        c.globalCompositeOperation = "source-over";
+        c.fillStyle = kinds.length && is[row](kinds[kinds.length - 1]) ? ink : line;
+        c.fillText(name, 18, mid + 4.5);
+      });
     };
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
@@ -81,8 +145,9 @@ export function LiveGraph({ recent, off }: { recent: number[]; off: boolean }) {
     };
     const sized = new ResizeObserver(() => {
       const sharp = Math.min(devicePixelRatio, 2);
-      [w, h] = [el.clientWidth, el.clientHeight];
-      [el.width, el.height] = [w * sharp, h * sharp];
+      [w, full] = [el.clientWidth, el.clientHeight];
+      h = full - ROWS.length * ROW - 8;
+      [el.width, el.height] = [w * sharp, full * sharp];
       c.setTransform(sharp, 0, 0, sharp, 0, 0);
       draw(performance.now());
     });
@@ -102,14 +167,18 @@ export function LiveGraph({ recent, off }: { recent: number[]; off: boolean }) {
   }, []);
 
   const now = recent.at(-1);
+  const [icon, text, tone] = words(home);
   return (
     <section className="card graph">
       <div className="graph-top">
-        <h2>Last minute</h2>
-        {!off && now !== undefined && <b className={`num tone-${now >= LIMIT ? "move" : "quiet"}`}>{now.toFixed(1)}×</b>}
+        <h2>Live signal</h2>
+        {!off && now !== undefined && <b className={`num tone-${tone}`}>{now.toFixed(1)}×</b>}
       </div>
-      <canvas ref={canvas} role="img" aria-label="Movement level in the last minute" />
-      <p className="sub">1× is like the empty room. Above the dashed line something is moving.</p>
+      <p className={`graph-like tone-${tone}`} key={text}>
+        <Icon name={icon} size={20} /> {text}
+      </p>
+      <canvas ref={canvas} role="img" aria-label="The signal in the last minute, and what it looked like" />
+      <p className="sub">The last minute. 1× is like the empty room, the dashed line is 3×.</p>
     </section>
   );
 }

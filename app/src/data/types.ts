@@ -4,6 +4,7 @@
 import type { Layout } from "../components/room3d/layout";
 
 export type State = "quiet" | "checking" | "movement";
+export type Like = "person" | "fan" | "none"; // what the WiFi signal looks like: slow changes, fast steady changes, or neither
 export type Mode = "away" | "home" | "night"; // who is home; only "home" never asks
 
 // Sent by the home device about once a second.
@@ -13,6 +14,7 @@ export interface Live {
   online: boolean;
   armed: boolean; // guard ON or OFF
   state: State;
+  like?: Like; // missing from boards with an older program
   level: number; // movement compared with the empty room: 1 = like empty, 3+ = movement
   links: {
     // the WiFi lines; a line is missing if that sender is off
@@ -95,6 +97,7 @@ export interface DataSource {
   setAutomatic(): Promise<void>; // guard on when all family phones leave, off when one is back
   expectSomeone(minutes: number): Promise<void>;
   simulateMovement(): Promise<void>;
+  simulateFan?(): Promise<void>; // demo only: a real home has a real fan
   getFamily(): Promise<Family>;
   getReport(alertId: string): Promise<Report>;
   learnDevices(): Promise<void>; // everything on the home WiFi now is ours

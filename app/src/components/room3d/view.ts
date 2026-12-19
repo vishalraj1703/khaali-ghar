@@ -33,7 +33,7 @@ function linkView(live: Live, link: Live["links"]["A"]): LinkView {
   if (live.learning) return { tone: "learn", strength: 0 };
   const strength = strengthOf(link.level);
   if (live.state === "checking") return { tone: "warn", strength: Math.max(0.15, strength) };
-  return { tone: link.level >= 3 ? "move" : "quiet", strength };
+  return { tone: link.level >= 3 && live.like !== "fan" ? "move" : "quiet", strength };
 }
 
 const LINK_WORDS: Record<Tone, string> = { off: "not heard", learn: "being learned", quiet: "calm", warn: "disturbed", move: "disturbed" };
@@ -63,6 +63,7 @@ export function roomView(live: Live | null, offline: boolean, recent: number[]):
   if (live.learning) [title, tone] = ["Learning the empty room", "learn"];
   else if (live.state === "movement") [title, tone, strength] = ["Something moved", "move", Math.max(0.3, strengthOf(held))];
   else if (live.state === "checking") [title, tone, strength] = ["Checking", "warn", 0.3];
+  else if (live.like === "fan") title = "Looks like a fan";
   if (alarm) [title, tone, strength] = ["Alarm", "move", 1];
 
   return {

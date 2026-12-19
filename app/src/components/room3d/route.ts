@@ -9,6 +9,7 @@ const STEP = 0.1;
 export interface Route {
   entry: Point[]; // from outside, through the door, into the room
   next(from: Point): Point[]; // a walk to some other free place
+  out(from: Point): Point[]; // a walk back out through the door
   some(): Point;
 }
 
@@ -74,6 +75,16 @@ export function makeRoute(l: Layout): Route {
     return true;
   };
 
+  const path = (here: Point, goal: number) => {
+    const from = flood(closest(here), area);
+    const cells: Point[] = [];
+    for (let c = goal; c >= 0; c = from.get(c) ?? -1) cells.unshift(at(c));
+    // straight where nothing is in the way
+    const short: Point[] = [cells[0]];
+    for (let i = 1; i < cells.length; i++) if (i === cells.length - 1 || !clear(short[short.length - 1], cells[i + 1])) short.push(cells[i]);
+    return short;
+  };
+
   return {
     entry: best.length ? [doorOut, doorIn, at(closest(doorIn))] : [doorOut, doorIn],
     some: () => (best.length ? at(any()) : doorIn),
@@ -84,14 +95,8 @@ export function makeRoute(l: Layout): Route {
         const c = any();
         if (far(at(c), here) > far(at(goal), here)) goal = c; // prefer a longer walk
       }
-      const start = closest(here);
-      const from = flood(start, area);
-      const path: Point[] = [];
-      for (let c = goal; c >= 0; c = from.get(c) ?? -1) path.unshift(at(c));
-      // straight where nothing is in the way
-      const short: Point[] = [path[0]];
-      for (let i = 1; i < path.length; i++) if (i === path.length - 1 || !clear(short[short.length - 1], path[i + 1])) short.push(path[i]);
-      return short;
+      return path(here, goal);
     },
+    out: (here) => [...(best.length ? path(here, closest(doorIn)) : []), doorIn, doorOut],
   };
 }

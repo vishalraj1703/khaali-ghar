@@ -15,3 +15,4 @@ sdkconfig.old
 wifi_secret.h
 presence.json
 family_phones.h
+aws-config.json

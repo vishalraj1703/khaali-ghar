@@ -15,7 +15,6 @@ Globals:
     Architectures: [arm64]
     Timeout: 15
     MemorySize: 256
-    CodeUri: src/
     Environment:
       Variables:
         TABLE: !Ref Table
@@ -107,6 +106,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: home.on_event
+      CodeUri: src/     # here and not in Globals: 'aws cloudformation package' does not look there
       Timeout: 30        # waits 10 s before it believes "offline"
       Environment: {Variables: {FLOW: !Ref AlertFlow}}
       Policies:
@@ -122,8 +122,12 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: home.step
+      CodeUri: src/     # here and not in Globals: 'aws cloudformation package' does not look there
+      Timeout: 60        # text first, then the voice message
       Policies:
         - !Ref HomeAccess
+        - Version: "2012-10-17"
+          Statement: [{Effect: Allow, Action: polly:SynthesizeSpeech, Resource: "*"}]
   AlertFlow:
     Type: AWS::Serverless::StateMachine
     Properties:
@@ -160,6 +164,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: home.api
+      CodeUri: src/     # here and not in Globals: 'aws cloudformation package' does not look there
       Policies:
         - !Ref HomeAccess
       Events:

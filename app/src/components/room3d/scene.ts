@@ -117,8 +117,8 @@ export function createScene(host: HTMLElement, layout: Layout, onLost: (lost: bo
 
   // Closed, until the real doorway sensor notices something. Then it opens, and closes again 2 seconds after.
   let openUntil = 0;
-  function drawDoor(state: RoomView["beam"], ease: number) {
-    if (state === "crossed") openUntil = seconds + 2;
+  function drawDoor(state: RoomView["beam"], leaving: boolean, ease: number) {
+    if (state === "crossed" || leaving) openUntil = seconds + 2;
     const to = seconds < openUntil ? 1.3 : 0;
     const now = room.door.rotation.y;
     if (Math.abs(to - now) < 0.001) return;
@@ -173,8 +173,9 @@ export function createScene(host: HTMLElement, layout: Layout, onLost: (lost: bo
     drawWaves(ripples.A, view.A, ease, tint, dt);
     drawWaves(ripples.R, view.R, ease, tint, dt);
     drawDoorway(view.beam, dt);
-    drawDoor(view.beam, ease);
-    figure.step(dt, view.figure, view.beam === "crossed", still.matches);
+    // once drawn, it stays until the room is quiet again
+    const moving = view.figure || (figure.group.visible && view.tone === "warn");
+    drawDoor(view.beam, figure.step(dt, moving, view.beam === "crossed", still.matches), ease);
     drawDevice(room.device.A, ripples.A.color, view.A.tone !== "off");
     drawDevice(room.device.R, ripples.R.color, view.R.tone !== "off");
     drawDevice(room.device.B, tone, view.tone !== "off");

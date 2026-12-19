@@ -10,6 +10,7 @@ from decimal import Decimal
 
 import boto3
 from boto3.dynamodb.conditions import Key
+from botocore.config import Config
 from botocore.exceptions import ClientError
 
 DEVICE = os.environ.get("DEVICE", "home-1")
@@ -240,10 +241,47 @@ def tg_call(method, **body):
         return None
 
 
+# Spoken in Hindi by Amazon Polly, for parents and grandparents who don't read English.
+VOICE = {
+    "door": "ध्यान दीजिए। घर में कोई आया है, और परिवार का कोई फ़ोन घर पर नहीं है। क्या यह आप में से कोई है? हाँ या नहीं दबाइए।",
+    "movement": "ध्यान दीजिए। घर में हलचल है। क्या यह आप में से कोई है? हाँ या नहीं दबाइए।",
+    "alarm": "घर पर अलार्म बज रहा है। घर के अंदर मत जाइए। कुछ गड़बड़ लगे तो एक एक दो पर फ़ोन कीजिए।",
+    "neighbour": "नमस्ते। आपके पड़ोसी के खाली घर में हलचल हुई है। कृपया बाहर से देख लीजिए। अंदर मत जाइए। कुछ गड़बड़ लगे तो एक एक दो पर फ़ोन कीजिए।",
+}
+
+
+def speak(what, chats):
+    """A voice message after the text. Only an extra: if it fails, the text has already arrived."""
+    if not chats:
+        return
+    try:
+        polly = boto3.client("polly", config=Config(connect_timeout=2, read_timeout=5, retries={"max_attempts": 1}))
+        sound = polly.synthesize_speech(Engine="neural", VoiceId="Kajal", LanguageCode="hi-IN", OutputFormat="mp3", Text=VOICE[what])["AudioStream"].read()
+    except Exception as e:
+        return print("voice failed:", type(e).__name__)
+    for c in chats:
+        tg_voice(c, sound)
+
+
+def tg_voice(chat, sound):
+    edge = "khaali-ghar-voice"
+    body = (f'--{edge}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{chat}\r\n--{edge}\r\nContent-Disposition: form-data; '
+            f'name="voice"; filename="alert.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n').encode() + sound + f"\r\n--{edge}--\r\n".encode()
+    try:
+        req = urllib.request.Request(f"https://api.telegram.org/bot{telegram()['token']}/sendVoice", body, {"Content-Type": f"multipart/form-data; boundary={edge}"})
+        urllib.request.urlopen(req, timeout=5).close()
+    except Exception as e:
+        print("telegram failed: sendVoice", type(e).__name__, getattr(e, "code", ""))
+
+
+def family_chats():
+    return (telegram() or {}).get("family", [])
+
+
 def tell_family(text, alert_id=None):
     buttons = {"reply_markup": {"inline_keyboard": [[{"text": "YES, it's us", "callback_data": f"a:{alert_id}:yes"},
                                                      {"text": "NO", "callback_data": f"a:{alert_id}:no"}]]}} if alert_id else {}
-    return sum(bool(tg_call("sendMessage", chat_id=c, text=text, **buttons)) for c in (telegram() or {}).get("family", []))
+    return sum(bool(tg_call("sendMessage", chat_id=c, text=text, **buttons)) for c in family_chats())
 
 
 def tell_neighbour(text):
@@ -323,6 +361,8 @@ def step(e, _ctx=None):
         wait = alert["waitSeconds"]
         end = "" if alert["why"] == "check" else f"\nNo reply in {wait} seconds means NO."
         tell_family(alert["text"] + end, aid)
+        if alert["why"] != "check":
+            speak("door" if alert["why"] == "door" else "movement", family_chats())
     elif do == "family":
         set_alert(aid, "family")
         tell_family(f"OK, {e.get('by') or 'family'} said it's one of you. No alarm.")
@@ -348,6 +388,9 @@ def step(e, _ctx=None):
             save_event("neighbour_told", "Neighbour was told: check from outside, don't go in", alertId=aid)
         tell_family(("The home device went offline after movement. " if off else "Alarm is ON at home. ")
                     + ("Your neighbour has been told." if told else "We could NOT reach your neighbour. Please call someone nearby."), aid if not off else None)
+        speak("neighbour", [c for c in [(telegram() or {}).get("neighbour")] if c])
+        if not off:
+            speak("alarm", family_chats())
     return None
 
 
@@ -377,7 +420,7 @@ def public_alert(a):
 def state():
     live, fam = get("LIVE"), get("FAMILY")
     if live:
-        live = {**pick(live, "deviceId", "ts", "armed", "mode", "setMode", "state", "level", "learning", "links", "distanceCm", "doorway", "alert", "familyHome"),
+        live = {**pick(live, "deviceId", "ts", "armed", "mode", "setMode", "state", "like", "level", "learning", "links", "distanceCm", "doorway", "alert", "familyHome"),
                 "online": is_live(live)}
     t = telegram() or {}
     return {"live": live, "alert": public_alert(get("ALERT")), "people": (fam or {}).get("people", []),

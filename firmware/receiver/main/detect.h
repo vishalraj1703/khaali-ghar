@@ -17,6 +17,7 @@ typedef struct {
 typedef struct {
     det_link_t link[DET_LINKS];
     int learning_left;       // decisions still needed to learn the room, 0 when done
+    int fan;                 // decisions in a row that look like a fan: fast and steady, and not like a person
     int run;                 // person-like decisions in a row (best link)
     float level;             // highest slow_x of the links
 } det_status_t;
@@ -25,5 +26,6 @@ void det_init(void);
 void det_push(int link, int64_t t_us, const int8_t *buf, int len);   // one CSI packet
 #define LIMIT_X 3.0f
 #define LIMIT_DOOR_X 2.0f
+#define FAN_X 2.5f           // fast changes compared with the empty room. In our recordings (17 Dec): fan 96% of the time, walking 0%, empty 0%
 void det_step(int64_t now_us, float limit_x, det_status_t *out);     // call every 0.5 s
 void det_relearn(void);

@@ -1,11 +1,12 @@
 // Room: the live 3D room. We know THAT something moved, never who or where.
 
 import { lazy, Suspense } from "react";
-import { useLayout, useWide, type HomeData } from "../data/hooks";
+import { useLayout, type HomeData } from "../data/hooks";
 import { isDemo } from "../data/mode";
 import { EXAMPLE } from "../components/room3d/layout";
 import { Icon } from "../components/Icon";
 import { LiveGraph } from "../components/LiveGraph";
+import { TryIt } from "../components/TryIt";
 import { LinkMeter, Meter } from "../components/LinkMeter";
 
 const Room3D = lazy(() => import("../components/room3d/Room3D")); // big, so it loads only when needed
@@ -14,7 +15,7 @@ const Room3D = lazy(() => import("../components/room3d/Room3D")); // big, so it 
 export function RoomNow({ home }: { home: HomeData }) {
   const { live, offline, recent } = home;
   const { layout, failed } = useLayout();
-  const room = layout ?? (isDemo() ? EXAMPLE : null); // never show somebody else's room as your home
+  const room = layout ?? (layout === null || isDemo() ? EXAMPLE : null); // not arranged yet: an example room, and we say so
   const opening = <section className="card room-wait">Opening the room…</section>;
   return (
     <div className="room-now">
@@ -23,12 +24,11 @@ export function RoomNow({ home }: { home: HomeData }) {
           <Room3D layout={room} live={live} offline={offline} recent={recent} />
         ) : failed ? (
           <section className="card room-wait">We could not load your room. Please check your internet.</section>
-        ) : layout === null ? (
-          <section className="card room-wait">Arrange your room once, and you can watch it live here in 3D.</section>
         ) : (
           opening
         )}
       </Suspense>
+      {layout === null && !isDemo() && <p className="sub hint">This is an example room. Set up yours, and the live signals show in your own room.</p>}
       <a className={layout === null && !isDemo() ? "btn primary big" : "btn"} href="#setup">
         <Icon name="room" /> {layout ? "Change your room" : "Set up your room"}
       </a>
@@ -38,7 +38,6 @@ export function RoomNow({ home }: { home: HomeData }) {
 
 export function Room({ home }: { home: HomeData }) {
   const { live, offline } = home;
-  const wide = useWide();
   const door = offline ? null : live?.doorway;
   return (
     <>
@@ -46,9 +45,10 @@ export function Room({ home }: { home: HomeData }) {
         <RoomNow home={home} />
       </div>
       <div className="col">
-        {wide && <LiveGraph recent={home.recent} off={!live || offline} />}
-        <LinkMeter name="WiFi from our sender" link={offline ? undefined : live?.links.A} />
-        <LinkMeter name="WiFi from the home router" link={offline ? undefined : live?.links.R} />
+        <LiveGraph home={home} />
+        <TryIt home={home} />
+        <LinkMeter name="WiFi from our sender" link={offline ? undefined : live?.links.A} like={live?.like} />
+        <LinkMeter name="WiFi from the home router" link={offline ? undefined : live?.links.R} like={live?.like} />
         <Meter
           name="Doorway sensor"
           icon="room"

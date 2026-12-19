@@ -235,6 +235,7 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         s_siren = s_guard.alert == ALERT_ALARM;
         if (presence_new_device()) on_event("new_device", "A device we don't know joined the home WiFi");
 
+        const char *like = moving || pretend || d.run ? "person" : d.fan >= 6 ? "fan" : "none";   // what the WiFi signal looks like
         const char *state = moving || pretend ? "movement" : d.run ? "checking" : "quiet";
         if (s_door == 1) door_seen = ms | 1;
         if (++tick % 2) continue;
@@ -250,10 +251,10 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         char dist[12]; int cm = s_distance;
         if (cm < 0) strcpy(dist, "null"); else snprintf(dist, sizeof dist, "%d", cm);
         iso_time(ts, sizeof ts);
-        static char live[520];
-        snprintf(live, sizeof live, "{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"up\":%lu,\"online\":true,\"armed\":%s,\"mode\":\"%s\",\"setMode\":\"%s\",\"state\":\"%s\",\"level\":%.2f,"
+        static char live[560];
+        snprintf(live, sizeof live, "{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"up\":%lu,\"online\":true,\"armed\":%s,\"mode\":\"%s\",\"setMode\":\"%s\",\"state\":\"%s\",\"like\":\"%s\",\"level\":%.2f,"
                "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s,\"doorway\":%s,\"alert\":\"%s\",\"familyHome\":%s}",
-               ts, (unsigned long)(ms / 1000), s_guard.mode == MODE_HOME ? "false" : "true", MODES[s_guard.mode], MODES[s_guard.set], state, d.level,
+               ts, (unsigned long)(ms / 1000), s_guard.mode == MODE_HOME ? "false" : "true", MODES[s_guard.mode], MODES[s_guard.set], state, like, d.level,
                learning ? "true" : "false", links, dist, s_door < 0 ? "null" : door_seen && (int32_t)(ms - door_seen) < 3000 ? "\"crossed\"" : "\"clear\"", ALERTS[s_guard.alert],
                fam_home < 0 ? "null" : fam_home ? "true" : "false");
         printf("J,%s\n", live);

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import * as api from "./api";
-import type { Alert, HomeEvent, Live } from "./types";
+import type { Alert, HomeEvent, Like, Live } from "./types";
 import type { Layout } from "../components/room3d/layout";
 import { isDemo } from "./mode";
 import recording from "./recording.json";
@@ -13,9 +13,17 @@ const GRAPH_SECONDS = 60;
 // The demo starts with a minute recorded in the empty room.
 const quietMinute = Array.from({ length: GRAPH_SECONDS }, (_, i) => Math.min(1.8, recording.empty[i % recording.empty.length]));
 
+// What one second of the signal looked like.
+export interface Sign {
+  like: Like;
+  door: boolean; // something was in the doorway
+}
+export const signOf = (l: Live): Sign => ({ like: l.learning ? "none" : (l.like ?? (l.state === "quiet" ? "none" : "person")), door: l.doorway === "crossed" });
+
 export interface HomeData {
   live: Live | null;
   recent: number[]; // movement level, one per second, last 60 seconds
+  signs: Sign[]; // the same seconds as `recent`
   offline: boolean;
   alert: Alert | null;
 }
@@ -33,6 +41,7 @@ export function useNow(ms = 1_000) {
 export function useHome(): HomeData {
   const [live, setLive] = useState<Live | null>(null);
   const [recent, setRecent] = useState<number[]>(() => (isDemo() ? quietMinute : []));
+  const [signs, setSigns] = useState<Sign[]>(() => (isDemo() ? quietMinute.map(() => ({ like: "none", door: false })) : []));
   const [lastUpdate, setLastUpdate] = useState(Date.now); // starts when we begin waiting
   const [alert, setAlert] = useState<Alert | null>(null);
   const now = useNow();
@@ -43,6 +52,7 @@ export function useHome(): HomeData {
         setLive(l);
         setLastUpdate(Date.now());
         setRecent((r) => [...r, l.level].slice(-GRAPH_SECONDS));
+        setSigns((s) => [...s, signOf(l)].slice(-GRAPH_SECONDS));
       }),
     [],
   );
@@ -50,7 +60,7 @@ export function useHome(): HomeData {
 
   // The demo never looks offline. Live: offline if the device says so or goes silent.
   const offline = !isDemo() && (now - lastUpdate > OFFLINE_AFTER_MS || live?.online === false);
-  return { live, recent, offline, alert };
+  return { live, recent, signs, offline, alert };
 }
 
 // The family's room. undefined = still loading, null = not arranged yet.
