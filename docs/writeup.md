@@ -106,8 +106,8 @@ More rooms per home, many homes in one system, a battery, and tests in other hom
 ## Team hoho_coders
 
 - **Vishal Raj:** boards, wiring, testing, AWS and putting it together
+- **Khushi (team lead):** the app's sign-in page, demo and Home screen, and the idea of the replay
 - **Pradhiksha:** phone detection
-- **Khushi:** the app's sign-in page, demo and Home screen, and the idea of the replay
 - **Mounika:** the Telegram guide
 
 ## Tools and other people's work

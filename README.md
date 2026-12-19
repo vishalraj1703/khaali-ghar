@@ -168,7 +168,7 @@ python presence/nearby/test_nearby.py        # 3 tests: the phone clue
 
 ## Team hoho_coders
 
-**Vishal Raj** · **Pradhiksha** · **Khushi** · **Mounika**
+**Vishal Raj** · **Khushi** (team lead) · **Pradhiksha** · **Mounika**
 
 Made between 17 and 20 December 2026 for Winter Hacks 2026, by WeMakeDevs and AWS Builder Center.
 
