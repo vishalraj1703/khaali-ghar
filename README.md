@@ -23,11 +23,12 @@ The signals in the demo are real recordings from our tests, unchanged. The famil
 |---|---|
 | WiFi sensing on the board | **Real.** One room, one person. 4 of 4 entries seen on 18 Dec |
 | Doorway sensor, buzzer, Away / Home / Night modes | **Real**, on the board. 25 logic cases pass on a PC. Night not tried at night yet |
-| AWS: question, YES / NO, alarm, history, Police Report | **Runs in AWS.** Tested with a laptop that plays the board: it uses the board's certificate and sends recorded signals. The real board is not connected yet |
+| AWS: question, YES / NO, alarm, history, Police Report | **The real board is connected to AWS since 19 Dec**, and its live movement shows on the website. The question, answers, alarm and report were tested with a laptop that plays the board; the full alarm with the real board is still to do |
 | A changed event is noticed | **Tested in the real AWS**: we changed one event, the report said so, and we put it back. Removing events and rebuilding every fingerprint were tested on a pretend AWS |
 | App | **Online.** All screens tested on a laptop in phone, tablet and laptop sizes. Not on real phones yet |
-| Telling a fan from a person | **Works on our recordings** (below). Written for the board, not loaded on it yet |
-| Who is home, from the phones on the WiFi | Runs on the board, tested with a laptop only |
+| Telling a fan from a person | **Works on our recordings** (below), and now loaded on the board. No live fan test yet |
+| Who is home, from the phones on the WiFi | **Real**: Board B sees a family phone by itself and the website shows it as home. A phone leaving and coming back is still to be tested |
+| A phone in use close to the board | **A clue only**, never an alarm. Noticed while scrolling or using the torch, mostly not when locked: [the test](docs/phone-nearby-test.md) |
 | Telegram, with Hindi voice messages (Amazon Polly) | Written, and the voice is made in AWS. Nothing has been sent to a real phone yet |
 | Set up your room | Works in the demo. The sensing is tested in one real room only |
 | Empty room for 30 minutes | **Failed on 18 Dec** with the 2x limit: 7 short false movements. The limit is now 3x. In the same log, 3x was only reached for single seconds, and the rule needs 3 in a row. A new test is still to do |

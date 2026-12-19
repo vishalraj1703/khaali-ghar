@@ -91,7 +91,7 @@ Test 2 also checks that Windows doesn't keep answering from its memory of old ad
 
 Phone addresses and passwords are personal data. They stay in `presence.json` in the private folder, which is never committed. `devices` shows full addresses on your own screen, so don't share screenshots of it. `check` and `watch` hide them.
 
-## Not used
+## Phones that are not on our WiFi
 
-An experiment to notice phones that are not on our WiFi, through Bluetooth and WiFi searches, is left out. It also hears the
-neighbours' phones, and Bluetooth needs more memory than Board B has left.
+The `nearby` folder is an experiment by Pradhiksha, with WiFi and Bluetooth. The Bluetooth part is not used: it needs more memory
+than Board B has left. Board B has a simpler WiFi-only version, used as a clue and never as an alarm: [the test](../docs/phone-nearby-test.md).
