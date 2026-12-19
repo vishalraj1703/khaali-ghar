@@ -5,16 +5,16 @@ import { Icon, type IconName } from "./Icon";
 
 const full = (level: number) => Math.min(1, Math.max(0.03, Math.log(Math.max(level, 1)) / Math.log(20)));
 
-export function LinkMeter({ name, link, like }: { name: string; link?: { ok: boolean; level: number }; like?: Like }) {
+export function LinkMeter({ name, link, like, extra }: { name: string; link?: { ok: boolean; level: number }; like?: Like; extra?: boolean }) {
   const ok = !!link?.ok;
   const fan = like === "fan";
   const moving = ok && !fan && link.level >= (like === "person" ? 2 : 3); // once it looks like a person, less is enough
   return (
     <Meter
       name={name}
-      tone={!ok || fan ? "warn" : moving ? "move" : "quiet"}
+      tone={!ok && extra ? "quiet" : !ok || fan ? "warn" : moving ? "move" : "quiet"}
       icon={!ok ? "wifiOff" : moving || fan ? "waves" : "wifi"}
-      text={!ok ? "Not heard right now" : fan ? "Fast and steady, like a fan" : moving ? "Disturbed: something is moving" : "Steady, like an empty room"}
+      text={!ok && extra ? "Not in use. The router's WiFi does the sensing" : !ok ? "Not heard right now" : fan ? "Fast and steady, like a fan" : moving ? "Disturbed: something is moving" : "Steady, like an empty room"}
       value={ok ? `${link.level.toFixed(1)}×` : ""}
       fill={ok ? full(link.level) : 0}
       mark={full(3)}

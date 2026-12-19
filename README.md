@@ -23,7 +23,7 @@ The signals in the demo are real recordings from our tests, unchanged. The famil
 |---|---|
 | WiFi sensing on the board | **Real.** One room, one person. 4 of 4 entries seen on 18 Dec |
 | Doorway sensor, buzzer, Away / Home / Night modes | **Real**, on the board. 25 logic cases pass on a PC. Night not tried at night yet |
-| AWS: question, YES / NO, alarm, history, Police Report | **The real board is connected to AWS since 19 Dec**, and its live movement shows on the website. The whole chain (door, question, NO, alarm, YES, report) worked on it the first time, one run so far |
+| AWS: question, YES / NO, alarm, history, Police Report | **The real board is connected to AWS since 19 Dec**, and its live movement shows on the website. The whole chain (door, question, NO, alarm, YES, report) worked on it the first time, one run so far. Board A was not connected: the router's WiFi and the doorway sensor did it |
 | A changed event is noticed | **Tested in the real AWS**: we changed one event, the report said so, and we put it back. Removing events and rebuilding every fingerprint were tested on a pretend AWS |
 | App | **Online.** All screens tested on a laptop in phone, tablet and laptop sizes. Not on real phones yet |
 | Telling a fan from a person | **Works on our recordings** (below), and now loaded on the board. No live fan test yet |

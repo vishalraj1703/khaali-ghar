@@ -47,7 +47,7 @@ export function Room({ home }: { home: HomeData }) {
       <div className="col">
         <LiveGraph home={home} />
         <TryIt home={home} />
-        <LinkMeter name="WiFi from our sender" link={offline ? undefined : live?.links.A} like={live?.like} />
+        <LinkMeter name="WiFi from our sender" link={offline ? undefined : live?.links.A} like={live?.like} extra={!!live?.links.R?.ok && !offline} />
         <LinkMeter name="WiFi from the home router" link={offline ? undefined : live?.links.R} like={live?.like} />
         <Meter
           name="Doorway sensor"

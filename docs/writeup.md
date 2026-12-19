@@ -64,7 +64,7 @@ goes silent, AWS tells the family.
 **It runs in AWS now.** On 19 December a laptop played Board B, with the board's own certificate and recorded signals. The question was ready for the app in
 1 to 2 seconds, NO and YES reached the board's topic, and the Police Report matched every locked copy.
 
-**The whole chain with the real Board B, 19 December, 1:51 PM, one run.** Guard on from the app, room empty, then one of us came in through the door.
+**The whole chain with the real Board B, 19 December, 1:51 PM, one run.** Guard on from the app, room empty, then one of us came in through the door. Board A was not connected: the home router's WiFi and the doorway sensor were enough.
 
 | Time | What happened |
 |---|---|
