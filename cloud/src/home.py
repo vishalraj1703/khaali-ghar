@@ -420,7 +420,7 @@ def public_alert(a):
 def state():
     live, fam = get("LIVE"), get("FAMILY")
     if live:
-        live = {**pick(live, "deviceId", "ts", "armed", "mode", "setMode", "state", "like", "level", "learning", "links", "distanceCm", "doorway", "alert", "familyHome"),
+        live = {**pick(live, "deviceId", "ts", "armed", "mode", "setMode", "state", "like", "phone", "level", "learning", "links", "distanceCm", "doorway", "alert", "familyHome"),
                 "online": is_live(live)}
     t = telegram() or {}
     return {"live": live, "alert": public_alert(get("ALERT")), "people": (fam or {}).get("people", []),

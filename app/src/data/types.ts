@@ -15,6 +15,7 @@ export interface Live {
   armed: boolean; // guard ON or OFF
   state: State;
   like?: Like; // missing from boards with an older program
+  phone?: boolean; // a phone in use was heard close to the board; only a clue, and it can be your own
   level: number; // movement compared with the empty room: 1 = like empty, 3+ = movement
   links: {
     // the WiFi lines; a line is missing if that sender is off

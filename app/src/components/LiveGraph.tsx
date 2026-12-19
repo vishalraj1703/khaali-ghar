@@ -1,12 +1,12 @@
 // The last minute of real readings, sliding smoothly to the left. Above the dashed line = movement.
-// Below it three rows show what each second looked like: the doorway sensor, and the two kinds of WiFi change
-// that our recordings can tell apart (slow like a person, fast and steady like a fan).
+// Below it four rows show what each second looked like: the doorway sensor, the two kinds of WiFi change that our
+// recordings can tell apart (slow like a person, fast and steady like a fan), and a phone in use close by.
 
 import { useEffect, useRef } from "react";
 import { signOf, type HomeData, type Sign } from "../data/hooks";
 import { Icon, type IconName } from "./Icon";
 
-const ROWS = ["Door", "Person?", "Fan"];
+const ROWS = ["Door", "Person?", "Fan", "Phone?"];
 const ROW = 24;
 const SECONDS = 60;
 const LIMIT = 3;
@@ -92,12 +92,12 @@ export function LiveGraph({ home }: { home: HomeData }) {
         c.restore();
       }
 
-      // the rows: a solid block for the door, slow waves for a person, quick small ones for a fan
-      const is = [(s: Sign) => s.door, (s: Sign) => s.like === "person", (s: Sign) => s.like === "fan"];
+      // the rows: a solid block for the door, slow waves for a person, quick small ones for a fan, dots for a phone
+      const is = [(s: Sign) => s.door, (s: Sign) => s.like === "person", (s: Sign) => s.like === "fan", (s: Sign) => !!s.phone];
       ROWS.forEach((name, row) => {
         const y0 = h + 8 + row * ROW;
         const mid = y0 + ROW / 2 - 2;
-        const paint = dead ? grey : row === 2 ? warn : move;
+        const paint = dead ? grey : row >= 2 ? warn : move;
         c.fillStyle = grey;
         c.globalAlpha = 0.5;
         c.fillRect(0, mid, w, 1);
@@ -112,6 +112,14 @@ export function LiveGraph({ home }: { home: HomeData }) {
             c.beginPath();
             c.roundRect(a, y0 + 2, Math.max(6, b - a), ROW - 8, 4);
             c.fill();
+            continue;
+          }
+          if (row === 3) {
+            for (let p = a + 3; p <= b; p += 9) {
+              c.beginPath();
+              c.arc(p, mid, 2.5, 0, 2 * Math.PI);
+              c.fill();
+            }
             continue;
           }
           const [long, tall] = row === 1 ? [22, 7] : [5, 4];
@@ -178,7 +186,7 @@ export function LiveGraph({ home }: { home: HomeData }) {
         <Icon name={icon} size={20} /> {text}
       </p>
       <canvas ref={canvas} role="img" aria-label="The signal in the last minute, and what it looked like" />
-      <p className="sub">The last minute. 1× is like the empty room, the dashed line is 3×.</p>
+      <p className="sub">The last minute. 1× is like the empty room, the dashed line is 3×. "Phone?" is any phone in use close by, maybe your own.</p>
     </section>
   );
 }

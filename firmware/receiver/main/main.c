@@ -112,10 +112,11 @@ static int distance_cm(void)    // -1 if no echo, or farther than 4 m
 }
 // 10 readings a second. Clothes often swallow the sound, so the distance to a person is not reliable. What is
 // reliable is that the steady empty reading changes: the doorway counts as crossed when 3 of the last 5
-// readings are more than 6 cm from the learned one, or have no echo.
+// readings are more than 6 cm outside the learned range, or have no echo. A range, because two surfaces behind the
+// doorway can answer in turn (115 and 123 cm in our room).
 static void ultrasonic(void *arg)
 {
-    static int hist[401]; int nl = 0, base = -1, bits = 0, hold = 0;
+    static int hist[401]; int nl = 0, lo = 0, hi = 0, bits = 0, hold = 0; bool echo = true;
     int h[3] = {999, 999, 999}, sec[10], n = 0;
     for (int i = 0; i < 10; i++) sec[i] = 999;
     TickType_t next = xTaskGetTickCount();
@@ -128,12 +129,25 @@ static void ultrasonic(void *arg)
         int near = 999; for (int i = 0; i < 10; i++) if (sec[i] < near) near = sec[i];
         s_distance = near == 999 ? -1 : near;
         if (s_door_learn) { s_door_learn = false; nl = 0; s_door = -1; memset(hist, 0, sizeof hist); }
-        if (nl < 100) {                       // 10 s: the most common reading of the empty doorway (0 = no echo)
+        if (nl < 100) {                       // 10 s: the range of the empty doorway (0 = no echo)
             hist[raw < 0 ? 0 : raw]++;
-            if (++nl == 100) { base = 0; for (int i = 1; i <= 400; i++) if (hist[i] > hist[base]) base = i; bits = hold = 0; s_door = 0; }
+            if (++nl == 100) {
+                int real = 100 - hist[0], sum = 0, med = 0; lo = hi = 0;
+                for (int i = 1; i <= 400; i++) {
+                    sum += hist[i];
+                    if (!lo && sum > real / 20) lo = i;
+                    if (!med && sum > real / 2) med = i;
+                    if (!hi && sum > real * 19 / 20) hi = i;
+                }
+                echo = real >= 30;                // false: nothing within 4 m, so any echo is somebody
+                if (lo < med - 15) lo = med - 15;
+                if (hi > med + 15) hi = med + 15;
+                bits = hold = 0; s_door = 0;
+            }
         } else {
             int v = raw < 0 ? 0 : raw;
-            bits = (bits << 1 | (abs(v - base) > 6)) & 31;
+            bool odd = !v ? echo && hist[0] < 10 : !echo || v < lo - 6 || v > hi + 6;
+            bits = (bits << 1 | odd) & 31;
             if (__builtin_popcount(bits) >= 3) hold = 10; else if (hold) hold--;
             s_door = hold > 0;
         }
@@ -261,10 +275,10 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         char dist[12]; int cm = s_distance;
         if (cm < 0) strcpy(dist, "null"); else snprintf(dist, sizeof dist, "%d", cm);
         iso_time(ts, sizeof ts);
-        static char live[560];
-        snprintf(live, sizeof live, "{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"up\":%lu,\"online\":true,\"armed\":%s,\"mode\":\"%s\",\"setMode\":\"%s\",\"state\":\"%s\",\"like\":\"%s\",\"level\":%.2f,"
+        static char live[600];
+        snprintf(live, sizeof live, "{\"deviceId\":\"home-1\",\"ts\":\"%s\",\"up\":%lu,\"online\":true,\"armed\":%s,\"mode\":\"%s\",\"setMode\":\"%s\",\"state\":\"%s\",\"like\":\"%s\",\"phone\":%s,\"level\":%.2f,"
                "\"learning\":%s,\"links\":{%s},\"distanceCm\":%s,\"doorway\":%s,\"alert\":\"%s\",\"familyHome\":%s}",
-               ts, (unsigned long)(ms / 1000), s_guard.mode == MODE_HOME ? "false" : "true", MODES[s_guard.mode], MODES[s_guard.set], state, like, d.level,
+               ts, (unsigned long)(ms / 1000), s_guard.mode == MODE_HOME ? "false" : "true", MODES[s_guard.mode], MODES[s_guard.set], state, like, s_phone_near ? "true" : "false", d.level,
                learning ? "true" : "false", links, dist, s_door < 0 ? "null" : door_seen && (int32_t)(ms - door_seen) < 3000 ? "\"crossed\"" : "\"clear\"", ALERTS[s_guard.alert],
                fam_home < 0 ? "null" : fam_home ? "true" : "false");
         printf("J,%s\n", live);

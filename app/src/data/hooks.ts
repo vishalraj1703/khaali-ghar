@@ -17,8 +17,9 @@ const quietMinute = Array.from({ length: GRAPH_SECONDS }, (_, i) => empty[i % em
 export interface Sign {
   like: Like;
   door: boolean; // something was in the doorway
+  phone?: boolean; // a phone in use close by
 }
-export const signOf = (l: Live): Sign => ({ like: l.learning ? "none" : (l.like ?? (l.state === "quiet" ? "none" : "person")), door: l.doorway === "crossed" });
+export const signOf = (l: Live): Sign => ({ like: l.learning ? "none" : (l.like ?? (l.state === "quiet" ? "none" : "person")), door: l.doorway === "crossed", phone: l.phone === true });
 
 export interface HomeData {
   live: Live | null;
