@@ -64,7 +64,16 @@ goes silent, AWS tells the family.
 **It runs in AWS now.** On 19 December a laptop played Board B, with the board's own certificate and recorded signals. The question was ready for the app in
 1 to 2 seconds, NO and YES reached the board's topic, and the Police Report matched every locked copy.
 
-**[CHECK] With the real Board B: ___ seconds from movement to the question on the phone.**
+**The whole chain with the real Board B, 19 December, 1:51 PM, one run.** Guard on from the app, room empty, then one of us came in through the door.
+
+| Time | What happened |
+|---|---|
+| 1:51:41 | Board B: "Someone came in through the door. Is it one of you?" The doorway sensor and the WiFi agreed |
+| 1:51:46 | AWS started the question, 5 seconds later |
+| 1:53:05 | NO on the app, and the alarm started on the board in the same second |
+| 1:53:12 | YES on the app, and the alarm stopped |
+
+The Police Report has these events, and each one matches its locked copy.
 
 ## Our tests, also the failed ones
 
@@ -77,6 +86,9 @@ goes silent, AWS tells the family.
 | 30 minutes of empty room (18 Dec) | **Failed**: 7 short false movements. We raised the limit from 2x to 3x the empty room. In the same log, 3x was only reached for single seconds, and the rule needs 3 in a row |
 | Fan or person, on our 17 Dec recordings | Walking looked like a person 100% of the time, only the fan looked like a fan 96%. The limit was chosen from the same recordings |
 | Fan slowing down, with the new limit | **Still a false alert** |
+| The whole chain on the real board and AWS (19 Dec) | Worked the first time we tried it: door, question, NO, alarm, YES. One run so far |
+| A phone in a pocket (19 Dec) | The phone was almost silent. The WiFi saw the walking person in all 20 readings we logged, at 4 to 18 times the empty room. [Details](phone-nearby-test.md) |
+| Doorway sensor after it was moved (19 Dec) | **Failed**: two surfaces answered in turn and it said "crossed" nearly all the time. It now learns the whole normal range, and still sees 4 of 4 recorded entries |
 | **[CHECK]** Empty room again with the new limit | ___ |
 | **[CHECK]** Walking test: 2 normal and 2 slow entries, night guard, away guard | ___ |
 

@@ -16,11 +16,13 @@ const readable = (text: string | null) => (text ?? "").replace(/\d{4}-\d\d-\d\dT
 function facts(r: ReportData): [string, string][] {
   const of = (...kinds: HomeEvent["kind"][]) => r.events.find((e) => kinds.includes(e.kind));
   const asked = of("alert_sent");
-  const start = of("movement") ?? asked;
+  // the report also holds the minute before the question, so take the movement that led to it, not an earlier one
+  const start = r.events.findLast((e) => e.kind === "movement" && !!asked && e.ts <= asked.ts) ?? asked;
   const answer = of("answered_yes", "answered_no", "no_answer");
   const alarm = of("alarm");
   const told = of("neighbour_told");
-  const end = of("movement_end");
+  const end = r.events.find((e) => e.kind === "movement_end" && !!asked && e.ts > asked.ts);
+  const sorry = alarm && r.events.find((e) => e.kind === "answered_yes" && e.ts >= alarm.ts);
   const rows: [string, string | undefined][] = [
     ["Started", start && exact(start.ts)],
     ["Noticed by", r.why === "door" ? "Doorway sensor and WiFi" : "WiFi"],
@@ -28,6 +30,7 @@ function facts(r: ReportData): [string, string][] {
     ["Family asked", asked && time(asked.ts)],
     ["Answer", answer && `${{ answered_yes: "YES, it's us", answered_no: "NO, not us" }[answer.kind as string] ?? "No reply"}, ${time(answer.ts)}`],
     ["Buzzer", alarm ? time(alarm.ts) : "Did not sound"],
+    ["Then", sorry && `YES, it's us, ${time(sorry.ts)}. Buzzer stopped`],
     ["Neighbour told", told && time(told.ts)],
     ["Movement", end?.text.replace("Movement stopped. It lasted", "Lasted")],
     ["Test", of("simulated") && "This was a test started from the app"],
