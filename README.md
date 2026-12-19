@@ -30,7 +30,7 @@ The signals in the demo are real recordings from our tests, unchanged. The famil
 | A phone in use close to the board | **A clue only**, never an alarm. Noticed while scrolling or using the torch, mostly not when locked: [the test](docs/phone-nearby-test.md) |
 | Telegram, with Hindi voice messages (Amazon Polly) | Written, and the voice is made in AWS. Nothing has been sent to a real phone yet |
 | Set up your room | Works in the demo. The sensing is tested in one real room only |
-| Empty room for 30 minutes | **Failed on 18 Dec** with the 2x limit: 7 short false movements. The limit is now 3x. In the same log, 3x was only reached for single seconds, and the rule needs 3 in a row. A new test is still to do |
+| Empty room for 30 minutes | **Failed on 18 Dec** with the 2x limit: 7 short false movements. The limit is now 3x. **On 19 Dec: 2 short false movements**, both from the optional Board A on a wall shared with the kitchen. The router's signal alone stayed below the rule, and the doorway sensor had none |
 
 ## How the sensing works
 

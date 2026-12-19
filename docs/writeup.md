@@ -91,7 +91,7 @@ The Police Report has these events, and each one matches its locked copy.
 | The whole chain on the real board and AWS (19 Dec) | Worked the first time we tried it: door, question, NO, alarm, YES. One run so far |
 | A phone in a pocket (19 Dec) | The phone was almost silent. The WiFi saw the walking person in all 20 readings we logged, at 4 to 18 times the empty room. [Details](phone-nearby-test.md) |
 | Doorway sensor after it was moved (19 Dec) | **Failed**: two surfaces answered in turn and it said "crossed" nearly all the time. It now learns the whole normal range, and still sees 4 of 4 recorded entries |
-| **[CHECK]** Empty room again with the new limit | ___ |
+| 30 minutes of empty room again, 3x limit, read through AWS (19 Dec) | **2 short false movements**, down from 7. Both came from the optional Board A, which hung on a wall shared with the kitchen: WiFi passes through walls. The router's signal was above 3x for 3 single seconds only, so alone it would not have reported movement. The doorway sensor had 0 false crossings |
 | **[CHECK]** Walking test: 2 normal and 2 slow entries, night guard, away guard | ___ |
 
 One real room and one person. Other rooms can be set up, but we have not tested the sensing there. This is a prototype, not a certified burglar alarm.
