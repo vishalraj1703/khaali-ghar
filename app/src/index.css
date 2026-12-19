@@ -139,6 +139,22 @@ button, a { touch-action: manipulation; }
 .try { display: flex; flex-wrap: wrap; gap: 10px; }
 .try .btn { flex: 1 1 220px; }
 
+/* ---- our door test ---- */
+.dt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 18px; margin: 12px 0; }
+.dt-panel p { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+.dt-panel svg { display: block; width: 100%; }
+.dt-panel path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dt-panel .dt-r { stroke: #7fe3ff; stroke-width: 2.5; }
+.dt-panel .dt-a { stroke: #8a9a98; }
+.dt-panel .dt-base { stroke: var(--line); }
+.dt-panel .dt-limit { stroke: var(--mut); stroke-dasharray: 3 5; }
+.dt-panel .dt-door { fill: var(--warn); }
+.dt-key { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 10px 0 0; padding: 0; }
+.dt-key li::before { content: ""; display: inline-block; width: 16px; height: 0; margin-right: 7px; vertical-align: middle; border-top: 3px solid #7fe3ff; }
+.dt-key .dt-a::before { border-color: #8a9a98; }
+.dt-key .dt-limit::before { border-top: 2px dashed var(--mut); }
+.dt-key .dt-door::before { border-top: 7px solid var(--warn); border-radius: 4px; }
+
 /* ---- rows and meters ---- */
 .row { display: flex; align-items: center; gap: 14px; }
 .row-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; color: var(--tone); background: color-mix(in srgb, var(--tone) 15%, transparent); flex: none; transition: color 0.4s, background-color 0.4s; }

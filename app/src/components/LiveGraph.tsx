@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { signOf, type HomeData, type Sign } from "../data/hooks";
 import { Icon, type IconName } from "./Icon";
 
-const ROWS = ["Door", "Person", "Fan"];
+const ROWS = ["Door", "Person?", "Fan"];
 const ROW = 24;
 const SECONDS = 60;
 const LIMIT = 3;
@@ -17,8 +17,8 @@ function words({ live, offline }: HomeData): [IconName, string, string] {
   if (!live || offline) return ["wifiOff", "No signal", "warn"];
   if (live.learning) return ["checking", "Learning the empty room", "quiet"];
   const { like, door } = signOf(live);
-  if (door) return ["room", like === "person" ? "Someone in the doorway, moving" : "Something in the doorway", "move"];
-  if (like === "person") return ["waves", "Moves like a person", "move"];
+  if (door) return ["room", like === "person" ? "Doorway crossed, something moves" : "Something in the doorway", "move"];
+  if (like === "person") return ["waves", "Slow movement, could be a person", "move"];
   if (like === "fan") return ["fan", "Fast and steady, like a fan", "warn"];
   return ["check", "Calm, like the empty room", "quiet"];
 }

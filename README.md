@@ -8,23 +8,29 @@ In wedding season and winter holidays, whole families travel and the house stays
 
 Built for Winter Hacks 2026 by team hoho_coders.
 
-## Status
+## See it in one minute
+
+1. Open **https://main.d36blatdj0lq6j.amplifyapp.com/?demo#room**. No login needed for the demo.
+2. Press **Simulate a fan**. The signal changes, but nobody is asked.
+3. Press **Simulate movement**. Somebody comes in, and the app asks the family. Answer **NO**.
+4. Open **History**, then the Police Report. Open **How** for our real test and the way of an alert through AWS.
+
+The signals in the demo are real recordings from our tests, unchanged. The family, the times and the AWS answers in the demo are made up.
+
+## What is real, and what is not yet (19 December)
 
 | Part | State |
 |---|---|
-| WiFi movement sensing, one room | Three tests done, results below |
-| Both boards on home WiFi | Working |
-| Buzzer and distance sensor on Board B | Wired and tested |
-| Activity view, replaying the first recording | Working |
-| Detection running on the board itself | Working. 18 Dec: 4 of 4 entries seen, none false in one minute of empty room. The 30-minute empty test the same evening gave 7 short false movements, so the limit went from 2x to 3x the empty room; a new empty test is still to do |
-| Doorway sensor (the distance sensor, looking across the door) | Working. 4 of 4 entries seen in the same test |
-| Away, Home and Night modes, and the local alarm | Working on the board with test commands; 25 logic cases pass on a PC; Night not tried at night yet |
-| Who is home, from the phones on the WiFi | Runs on the board; tested with a laptop, real phones still to do |
-| Phone app | All screens work: sign-in, Home, live 3D room, YES / NO question, History, Family, How. Tested on a laptop; not tried on a phone yet |
-| Police Report, with a record that shows if it was changed | Works with the pretend AWS: changed, removed and re-linked events are all noticed. Not running in AWS yet |
-| Set up your room: any room size, door and furniture, with the 3D picture following | Works in the app's demo. Saving and "Learn my empty room" are tested with the pretend AWS, not on the real board. Sensing is tested in one real room only |
-| Unknown devices joining the home WiFi | Written for the board, not tested yet. Only information, never an alarm |
-| Alerts through AWS and Telegram | Written ([cloud](cloud/README.md)) and tested on a laptop with a pretend AWS (30 tests), and Board B over an encrypted connection to a stand-in. Not running in AWS yet |
+| WiFi sensing on the board | **Real.** One room, one person. 4 of 4 entries seen on 18 Dec |
+| Doorway sensor, buzzer, Away / Home / Night modes | **Real**, on the board. 25 logic cases pass on a PC. Night not tried at night yet |
+| AWS: question, YES / NO, alarm, history, Police Report | **Runs in AWS.** Tested with a laptop that plays the board: it uses the board's certificate and sends recorded signals. The real board is not connected yet |
+| A changed event is noticed | **Tested in the real AWS**: we changed one event, the report said so, and we put it back. Removing events and rebuilding every fingerprint were tested on a pretend AWS |
+| App | **Online.** All screens tested on a laptop in phone, tablet and laptop sizes. Not on real phones yet |
+| Telling a fan from a person | **Works on our recordings** (below). Written for the board, not loaded on it yet |
+| Who is home, from the phones on the WiFi | Runs on the board, tested with a laptop only |
+| Telegram, with Hindi voice messages (Amazon Polly) | Written, and the voice is made in AWS. Nothing has been sent to a real phone yet |
+| Set up your room | Works in the demo. The sensing is tested in one real room only |
+| Empty room for 30 minutes | **Failed on 18 Dec** with the 2x limit: 7 short false movements. The limit is now 3x. In the same log, 3x was only reached for single seconds, and the rule needs 3 in a row. A new test is still to do |
 
 ## How the sensing works
 
@@ -39,7 +45,7 @@ A still room gives a steady pattern, and a moving body disturbs it. The current 
 2. Over the last 5 seconds, compare slow changes (0.3 to 3 Hz, like a person) and fast changes (8 to 20 Hz, like a fan) with the empty room.
 3. Alert if slow changes are at least 3 times the empty room (2 times until 18 December, and still 2 times for 10 seconds after someone crosses the doorway), and stand out from the fast ones, for 3 seconds in a row.
 
-The two signals are scored separately for now. Combining them is the next step.
+Each signal is scored separately. Movement in either one counts.
 
 ## Tests, 17 December 2026
 
@@ -63,9 +69,32 @@ One room, one person, all on the same evening.
 
 The false alert came from the fan slowing down. Its rhythm in the router signal fell smoothly from 0.9 to 0.3 beats a second and then stopped.
 
-The router signal reacted more strongly to walking. But when we later moved Board B to another room, with weaker WiFi, the router signal disappeared. We treat Board A as the main sensor and the router as an extra.
+The router signal reacted more strongly to walking. But when we later moved Board B to another room, with weaker WiFi, the router signal disappeared. So neither signal is enough alone.
 
-Still to do: a long recording of an empty room, to measure how often false alerts happen.
+## Door test, 18 December 2026
+
+One person came in, walked around and went out, four times. Board B decided by itself.
+
+| | Empty room | Entry 1 | Entry 2 | Entry 3 | Entry 4 |
+|---|---|---|---|---|---|
+| Router signal, highest | 1.4x | 19.9x | 14.5x | 19.7x | 18.1x |
+| Board A signal, highest | 1.4x | 1.4x | 1.3x | 1.3x | 1.4x |
+| Doorway sensor | clear | crossed | crossed | crossed | crossed |
+
+Board A's signal saw none of these entries, so here the detection came from the router and the doorway sensor. Where the router is weak, entries rest on the doorway sensor. The board's limit was 2x that day.
+
+## Fan or person?
+
+Measured on the test 3 recordings with today's 3x limit. We chose the fan limit from the same recordings, so a fresh test is still needed.
+
+| Recording | Looks like a person | Looks like a fan |
+|---|---|---|
+| Walking slowly | 100% | 0% |
+| Walking with the fan on | 100% | 0% |
+| Only the fan | 4% | 96% |
+| Empty room | 0% | 0% |
+
+"Looks like a person" means slow changes. A moving door or a pet makes them too. The fan slowing down after it was switched off **still gives a false alert** with the 3x limit.
 
 ## Limits
 
@@ -100,7 +129,7 @@ To run it on two ESP32 boards, you need ESP-IDF 5.5 and Windows:
 ## Credits
 
 - Tests 1 and 2 used Espressif's [esp-csi](https://github.com/espressif/esp-csi) example firmware (Apache 2.0), which is not copied into this repo. Our own firmware is in `firmware/` and is built with ESP-IDF 5.5.7.
-- Python libraries: NumPy and pySerial; boto3 and moto for the AWS part and its tests.
+- Python libraries: NumPy and pySerial; boto3, moto and paho-mqtt for the AWS part and its tests.
 - App: React, Vite, TypeScript and three.js.
 - Font: Anek Latin by Ek Type (SIL Open Font License), from Fontsource.
 - AI tools: Claude Code wrote the code and helped with planning. ChatGPT was used for feedback on the idea.

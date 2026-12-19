@@ -1,6 +1,7 @@
 // A walking figure made of light. It is a drawing: we know that something moves, not where, who or what it is.
 // Only its way in and out through the door follows a real sensor (the doorway was crossed). Like the board itself:
 // a crossing after a quiet room means somebody came in, a crossing after movement inside means somebody went out.
+// The same when a doorway that stayed blocked (the door was open) is clear again: in our tests that was the door closing.
 
 import { CapsuleGeometry, Color, Group, Mesh, ShaderMaterial, SphereGeometry } from "three";
 import type { Route } from "./route";
@@ -100,8 +101,9 @@ export function makeFigure(route: Route, unit: number): Figure {
     group,
     step(dt, moving, atDoor, still) {
       const crossed = atDoor && !wasDoor;
+      const cleared = !atDoor && wasDoor;
       since = mode === "in" && !group.visible ? 0 : since + dt;
-      if (mode === "in" && crossed && !still && since > INSIDE) {
+      if (mode === "in" && (crossed || cleared) && !still && since > INSIDE) {
         [mode, since] = ["leaving", 0];
         todo = route.out(goal);
       } else if (mode === "leaving" && !todo.length && Math.hypot(goal[0] - here.x, goal[1] - here.z) < 0.15) [mode, since] = ["gone", 0];

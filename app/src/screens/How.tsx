@@ -2,6 +2,7 @@
 
 import type { HomeData } from "../data/hooks";
 import { isDemo } from "../data/mode";
+import { DoorTest } from "../components/DoorTest";
 import { Icon, type IconName } from "../components/Icon";
 
 export function How({ home }: { home: HomeData }) {
@@ -43,12 +44,13 @@ export function How({ home }: { home: HomeData }) {
       </div>
 
       <div className="col">
+      <DoorTest />
       <section className="card">
         <h2>What it cannot do</h2>
         <ul className="plain sub">
           <li>It knows that something moved, not who or where.</li>
           <li>It can miss someone who stands completely still.</li>
-          <li>Pets, or a fan that is slowing down, can look like movement.</li>
+          <li>Pets, or a fan that is slowing down after you switch it off, can look like a person.</li>
           <li>The router and both boards need power.</li>
         </ul>
       </section>

@@ -19,7 +19,7 @@ export function TryIt({ home: { live, offline } }: { home: HomeData }) {
           </button>
         )}
       </div>
-      <p className="sub hint">{isDemo() ? "Both play signals we recorded. A person starts the question, a fan does not." : "A test: pretends that something moved at home."}</p>
+      <p className="sub hint">{isDemo() ? "Both play real recordings from our tests, unchanged. The part inside the room repeats until you answer." : "A test: pretends that something moved at home."}</p>
     </>
   );
 }

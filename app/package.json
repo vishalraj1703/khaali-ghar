@@ -7,8 +7,7 @@
     "dev": "vite --host",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview --host",
-    "recording": "node scripts/make-recording.mjs"
+    "preview": "vite preview --host"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.1",

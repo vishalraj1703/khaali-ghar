@@ -25,7 +25,7 @@ Open the address it prints. To try it on a phone, connect the phone to the same 
   the demo works.
 - `npm run dev` also shows "Developer only: skip sign-in". It opens live mode without data, so it
   shows "Device offline" after 15 seconds. This button is not in the real build.
-- `npm run recording` rebuilds `src/data/recording.json` from `web/replay.json`.
+- `python ../sensing/build_demo.py` rebuilds `src/data/recording.json`, the signals of the demo, from our test recordings.
 
 ## How the code is laid out
 

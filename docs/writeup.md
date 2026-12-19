@@ -1,11 +1,16 @@
 # Khaali Ghar: a guard for your empty home, with no camera and no microphone
 
+**Try it:** https://main.d36blatdj0lq6j.amplifyapp.com/?demo#room (no login needed; it plays real recordings from our tests)
+
 *DRAFT. Lines marked **[CHECK]** must be confirmed by a real test, or removed, before we submit.*
 
 ## The problem
 
 In wedding season and winter holidays, whole families travel and the house stays empty for days. Families come back and can't
 even say when somebody came in. A camera could help, but many people don't want one in their bedroom, and it can be covered or stolen.
+
+WiFi motion sensing is not new, and a cheap door sensor can ring a bell. What was missing for our families is what happens **next**: is
+it a thief, or an uncle with a key? Khaali Ghar asks the family first, then gets help, and keeps a record the police can use.
 
 ## What we built
 
@@ -32,13 +37,14 @@ Khaali Ghar ("empty house") notices movement from the WiFi that is already in th
 | **Step Functions** | Waits 1 or 2 minutes for an answer, also when every phone is off, and then decides. Each alert can be followed step by step in the console |
 | **Lambda** | Small programs that run only when something happens |
 | **DynamoDB** | Live status and history. Each event carries a fingerprint (SHA-256) made from itself and the fingerprint of the event before it |
-| **S3 Object Lock** | A copy of every event that nobody can change or delete before its time is over, not even the account owner |
+| **S3 Object Lock** | A copy of every event that nobody can change or delete before its time is over, not even the account owner. 3 days in our test; a real home would use about 90 |
 | **API Gateway + Cognito** | Only the signed-in family can see that the house is empty. Nobody can sign up by themselves |
 | **Amplify** | Hosts the app, which can be added to the phone's home screen |
+| **Polly** | Speaks the alert in Hindi, for parents and grandparents who don't read English |
 | **SSM Parameter Store, CloudWatch, Budgets** | Encrypted bot token, logs, and a mail if the cost passes our limit |
 
 We used the main idea of a blockchain (linked fingerprints) without running one: one family doesn't need a network of strangers to agree.
-In our tests we changed an event and rebuilt every fingerprint to hide it. The locked copy still gave it away.
+We changed an event in the real AWS, and the report noticed. On a test copy of AWS we also rebuilt every fingerprint to hide the change. The locked copy still gave it away.
 
 ### Made for more than one home
 
@@ -55,7 +61,10 @@ Every record already carries its home's id, and each board may only use its own 
 At home, the decision and the buzzer are on Board B, so they work without internet. Events from an outage are sent later. If the board itself
 goes silent, AWS tells the family.
 
-**[CHECK] All of it runs in AWS. Measured: ___ seconds from movement to the question on the phone.**
+**It runs in AWS now.** On 19 December a laptop played Board B, with the board's own certificate and recorded signals. The question was ready for the app in
+1 to 2 seconds, NO and YES reached the board's topic, and the Police Report matched every locked copy.
+
+**[CHECK] With the real Board B: ___ seconds from movement to the question on the phone.**
 
 ## Our tests, also the failed ones
 
@@ -64,8 +73,10 @@ goes silent, AWS tells the family.
 | Fixed limit, new recordings (17 Dec) | **Failed**: missed slow walking and a door opening. We changed the rule so that the board learns the empty room first |
 | New rule, locked before the test (17 Dec) | Saw slow walking, walking with the fan on, and the door. Quiet with only the fan running. **Missed** a person standing still. **False alert** from a fan slowing down |
 | Measuring the distance to a person (18 Dec) | **Failed**: clothes swallow the sound. We now use that sensor only for "the doorway was crossed" |
-| Coming in through the door, 4 times (18 Dec) | Doorway sensor 4 of 4, router WiFi 4 of 4, Board A's WiFi 0 of 4 |
-| 30 minutes of empty room (18 Dec) | **Failed**: 7 short false movements. We raised the limit from 2x to 3x the empty room |
+| Coming in through the door, 4 times (18 Dec) | Doorway sensor 4 of 4, router WiFi 4 of 4 (14 to 20 times the empty room), **Board A's WiFi 0 of 4**. Where the router is weak, we depend on the doorway sensor |
+| 30 minutes of empty room (18 Dec) | **Failed**: 7 short false movements. We raised the limit from 2x to 3x the empty room. In the same log, 3x was only reached for single seconds, and the rule needs 3 in a row |
+| Fan or person, on our 17 Dec recordings | Walking looked like a person 100% of the time, only the fan looked like a fan 96%. The limit was chosen from the same recordings |
+| Fan slowing down, with the new limit | **Still a false alert** |
 | **[CHECK]** Empty room again with the new limit | ___ |
 | **[CHECK]** Walking test: 2 normal and 2 slow entries, night guard, away guard | ___ |
 
@@ -75,7 +86,7 @@ One real room and one person. Other rooms can be set up, but we have not tested 
 
 - It knows that something moved, not who or where. The walking figure in the app is only a drawing, and the app says so.
 - It can miss someone who stands completely still.
-- A pet inside, or a fan that is slowing down, can look like a person.
+- A pet, or a fan that is slowing down after it was switched off, can look like a person. Switch fans off before you leave.
 - It sees phones only if they join the home WiFi.
 - The router and the boards need power. A power cut is reported, but nothing is watched during it.
 

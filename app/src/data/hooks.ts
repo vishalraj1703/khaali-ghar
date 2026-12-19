@@ -5,13 +5,13 @@ import * as api from "./api";
 import type { Alert, HomeEvent, Like, Live } from "./types";
 import type { Layout } from "../components/room3d/layout";
 import { isDemo } from "./mode";
-import recording from "./recording.json";
+import { empty } from "./recording";
 
 const OFFLINE_AFTER_MS = 15_000; // live mode: no update for 15 s = "Device offline"
 const GRAPH_SECONDS = 60;
 
 // The demo starts with a minute recorded in the empty room.
-const quietMinute = Array.from({ length: GRAPH_SECONDS }, (_, i) => Math.min(1.8, recording.empty[i % recording.empty.length]));
+const quietMinute = Array.from({ length: GRAPH_SECONDS }, (_, i) => empty[i % empty.length].level);
 
 // What one second of the signal looked like.
 export interface Sign {

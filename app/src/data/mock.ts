@@ -1,19 +1,21 @@
-// Demo data source. It behaves like the real home, using levels recorded in our
-// 17 Dec test (web/replay.json): the empty room for quiet times, walking for movement.
+// Demo data source. It behaves like the real home and plays the recorded signals of our own tests, unchanged:
+// the empty room, the fan, and one real entry through the door. The question, the times and the family are the demo's.
 // Made-up names only. Same functions as aws.ts (see DataSource in types.ts).
 
 import type { Alert, DataSource, Family, HomeEvent, Live, Report, State } from "./types";
 import { isoAt, isoNow } from "./time";
-import recording from "./recording.json"; // { empty, walking, fan: number[] }, 1 per second, 1 = empty room
+import { empty, entries, fan, type Second } from "./recording";
 
 const ASK_MS = 2 * 60_000; // family has 2 minutes to answer
-const CHECK_MS = 3_000; // "checking" lasts 3 seconds before it counts as movement
-const AFTER_ANSWER_MS = 15_000; // movement fades out this long after an answer
+const ENTRY = entries[0].slice(4); // one second before the door, until the room is quiet again
+const MOVES = ENTRY.findIndex((s) => s.state === "movement");
+const LEAVES = MOVES + ENTRY.slice(MOVES).findIndex((s) => !s.door); // the doorway is clear again: went out and closed the door
 const NEIGHBOUR = "Sharma Aunty (next door)";
 
 // ---- state of the pretend home ----
 let phase: State = "quiet";
-let phaseEndsAt = 0; // when "checking" turns into movement, or movement fades out (0 = keeps going)
+let at = -1; // the second of ENTRY that plays now, -1 = none
+let goOn = true; // false: the part inside the room repeats until somebody answers
 let armed = true;
 let automatic = true;
 let pausedUntil = 0; // "Expecting someone" pause
@@ -21,7 +23,6 @@ let alert: Alert | null = null;
 let learningUntil = 0; // the demo learns for a few seconds only
 let fanUntil = 0; // "Simulate a fan"
 let step = 0;
-let distanceCm: number | null = null;
 let lastLive: Live = makeLive();
 
 const liveListeners = new Set<(l: Live) => void>();
@@ -51,17 +52,16 @@ function soundAlarm() {
   addEvent("alarm", "Buzzer sounded at home");
   addEvent("neighbour_told", `Message sent to ${NEIGHBOUR}`);
   finishAlert("alarm");
-  phaseEndsAt = Date.now() + AFTER_ANSWER_MS;
+  goOn = true;
 }
 
 function startMovement() {
   phase = "movement";
   addEvent("movement", "Movement at home");
   if (!armed) {
-    phaseEndsAt = Date.now() + AFTER_ANSWER_MS; // nobody is asked, it just fades out
-    return;
+    return; // nobody is asked, the recording just plays to its end
   }
-  phaseEndsAt = 0; // keeps going until someone answers
+  goOn = false; // keeps going until someone answers
   const now = Date.now();
   const text = "Someone came in and no family phone is here. Is it one of you?";
   addEvent("alert_sent", text, `a${now}`);
@@ -69,38 +69,29 @@ function startMovement() {
 }
 
 // ---- the once-a-second heartbeat ----
-function pick(list: number[], min: number, max: number) {
-  const v = list[step % list.length];
-  return Math.min(max, Math.max(min, v));
+function second(): Second {
+  if (at >= 0) return ENTRY[at];
+  const list = Date.now() < fanUntil ? fan : empty;
+  return list[step % list.length];
 }
 
 function makeLive(): Live {
-  const level =
-    phase === "quiet" && Date.now() < fanUntil
-      ? pick(recording.fan, 0, 9)
-      : phase === "quiet"
-      ? pick(recording.empty, 0, 1.8)
-      : phase === "checking"
-        ? pick(recording.walking, 1.5, 2.5)
-        : pick(recording.walking, 3, 8);
-  const round = (n: number) => Math.round(n * 100) / 100;
+  const now = second();
+  const link = (level: number | null) => ({ ok: level !== null, level: level ?? 0 });
   return {
     deviceId: "home-1",
     ts: isoNow(),
     online: true,
     armed,
     state: phase,
-    like: phase !== "quiet" ? "person" : Date.now() < fanUntil ? "fan" : "none",
-    level: round(level),
-    links: {
-      A: { ok: true, level: round(level) },
-      R: { ok: true, level: round(level * (0.8 + Math.random() * 0.4)) }, // router line reacts a bit differently
-    },
-    distanceCm,
+    like: phase !== "quiet" ? "person" : at < 0 && Date.now() < fanUntil ? "fan" : "none",
+    level: now.level,
+    links: { A: link(now.A), R: link(now.R) },
+    distanceCm: null,
     mode: armed ? "away" : "home",
     setMode: automatic ? "auto" : armed ? "away" : "home",
     learning: Date.now() < learningUntil,
-    doorway: Date.now() < learningUntil ? null : phase === "checking" || (phase === "movement" && phaseEndsAt && Date.now() > phaseEndsAt - 5_000) ? "crossed" : "clear", // comes in, and goes out
+    doorway: Date.now() < learningUntil ? null : now.door ? "crossed" : "clear",
     alert: alert?.status === "waiting" ? "asking" : alert?.status === "alarm" ? "alarm" : "none",
     familyHome: false, // everyone is away in the demo
   };
@@ -114,10 +105,15 @@ function tick() {
     armed = true;
     addEvent("armed", "Alerts are back on");
   }
-  if (phase === "checking" && now >= phaseEndsAt) startMovement();
-  else if (phase === "movement" && phaseEndsAt && now >= phaseEndsAt) {
-    phase = "quiet";
-    phaseEndsAt = 0;
+  if (at >= 0) {
+    at++;
+    if (!goOn && at >= LEAVES) at = MOVES;
+    if (at >= ENTRY.length) at = -1;
+  }
+  const was = phase;
+  phase = at < 0 ? "quiet" : ENTRY[at].state;
+  if (phase === "movement" && was !== "movement") startMovement();
+  else if (was === "movement" && phase === "quiet") {
     const from = events.find((e) => e.kind === "movement");
     const s = from ? Math.round((now - Date.parse(from.ts)) / 1000) : 0;
     addEvent("movement_end", `Movement stopped. It lasted ${s < 90 ? `${s} seconds` : `${Math.round(s / 60)} minutes`}`);
@@ -126,11 +122,6 @@ function tick() {
     addEvent("no_answer", "No answer within 2 minutes");
     soundAlarm();
   }
-  // Distance sensor: something in front of it now and then while there is movement.
-  if (phase === "movement" && Math.random() < 0.8) {
-    const prev = distanceCm ?? 150 + Math.random() * 150;
-    distanceCm = Math.round(Math.min(380, Math.max(40, prev + (Math.random() - 0.5) * 40)));
-  } else distanceCm = null;
 
   lastLive = makeLive();
   liveListeners.forEach((f) => f(lastLive));
@@ -173,7 +164,7 @@ export const mock: DataSource = {
     if (answer === "yes") {
       addEvent("answered_yes", "Family said: it is one of us. No alarm.");
       finishAlert("family");
-      phaseEndsAt = Date.now() + AFTER_ANSWER_MS;
+      goOn = true;
     } else {
       addEvent("answered_no", "Family said: it is not one of us");
       soundAlarm();
@@ -187,7 +178,7 @@ export const mock: DataSource = {
     addEvent(on ? "armed" : "disarmed", on ? "Guard turned on" : "Guard turned off");
     if (!on && alert?.status === "waiting") {
       finishAlert("cancelled");
-      phaseEndsAt = Date.now() + AFTER_ANSWER_MS;
+      goOn = true;
     }
   },
 
@@ -204,20 +195,19 @@ export const mock: DataSource = {
     addEvent("disarmed", `Alerts paused for ${minutes} minutes: expecting someone`);
     if (alert?.status === "waiting") {
       finishAlert("cancelled");
-      phaseEndsAt = Date.now() + AFTER_ANSWER_MS;
+      goOn = true;
     }
   },
 
   async simulateMovement() {
-    if (phase !== "quiet" || Date.now() < learningUntil) return; // already moving, or learning
+    if (at >= 0 || Date.now() < learningUntil) return; // already moving, or learning
     addEvent("simulated", "Test movement started from the app");
-    phase = "checking";
-    phaseEndsAt = Date.now() + CHECK_MS;
-    tick(); // show "checking" at once
+    [at, goOn, fanUntil] = [0, true, 0];
+    tick(); // the door opens at once
   },
 
   async simulateFan() {
-    if (phase === "quiet" && Date.now() >= learningUntil) fanUntil = Date.now() + 25_000;
+    if (at < 0 && Date.now() >= learningUntil) fanUntil = Date.now() + 25_000;
     tick();
   },
 
@@ -246,7 +236,7 @@ export const mock: DataSource = {
   },
 
   async learnRoom() {
-    if (phase === "quiet") learningUntil = Date.now() + 10_000;
+    if (at < 0) learningUntil = Date.now() + 10_000;
   },
 
   // The same steps as cloud/src/home.py: each fingerprint is made from the event and the fingerprint before it.
