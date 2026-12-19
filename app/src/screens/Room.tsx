@@ -45,6 +45,16 @@ export function Room({ home }: { home: HomeData }) {
         <RoomNow home={home} />
       </div>
       <div className="col">
+        {live && !offline && !live.armed && !live.learning && (
+          <a className="card banner tone-warn" href="#family">
+            <Icon name="alert" size={28} />
+            <span>
+              <b className="banner-title">Guard is off</b>
+              <br />
+              <span className="sub">Movement is only saved. Nobody is asked and the buzzer stays quiet. Tap to turn it on.</span>
+            </span>
+          </a>
+        )}
         <LiveGraph home={home} />
         <Meter
           name="Door sensor (ultrasonic)"
