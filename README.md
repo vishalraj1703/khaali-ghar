@@ -2,7 +2,7 @@
 
 A guard for your empty home, with no camera and no microphone.
 
-In wedding season and winter holidays, whole families travel and the house stays empty. Khaali Ghar uses two small ESP32 boards to notice movement through changes in the WiFi signal between them. It asks the family "Is it one of you?" before alerting a neighbour.
+In wedding season and winter holidays, whole families travel and the house stays empty. Khaali Ghar uses one small ESP32 board and the home's own WiFi router to notice movement through changes in the WiFi signal. It asks the family "Is it one of you?" before alerting a neighbour.
 
 ![How an alert travels](docs/architecture.svg)
 
@@ -35,9 +35,11 @@ The signals in the demo are real recordings from our tests, unchanged. The famil
 
 ## How the sensing works
 
-Board B listens to two WiFi signals and reads the channel state information (CSI) of each packet:
+We started with two boards. Our door test showed that the home router alone saw all 4 entries, so Board A is now optional.
 
-- **Board A**, which broadcasts 100 small packets a second.
+Board B can listen to two WiFi signals and reads the channel state information (CSI) of each packet:
+
+- **Board A** (optional, for homes where the router's signal is weak), which broadcasts 100 small packets a second.
 - **The home router**, which Board B pings 50 times a second.
 
 A still room gives a steady pattern, and a moving body disturbs it. The current rule (`sensing/detect2.py`) works like this:
@@ -118,7 +120,7 @@ pip install -r sensing/requirements.txt
 python sensing/build_replay.py
 ```
 
-To run it on two ESP32 boards, you need ESP-IDF 5.5 and Windows:
+To run it, you need one ESP32 board (a second one as Board A is optional), ESP-IDF 5.5 and Windows:
 
 1. Run `firmware/set-wifi.ps1`. It saves your WiFi name and password outside this repo, in `E:\esp\private`. Change the path in the script if you need to.
 2. Set the environment variable `KG_PRIVATE` to that folder.

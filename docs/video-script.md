@@ -1,6 +1,6 @@
 # Video script (about 2 min 20 s, the limit is 3 minutes)
 
-The boards run from phone chargers. **No laptop in the room.** Hold the phone sideways, all lights on.
+Board B runs from a phone charger. Board A is not used. **No laptop in the room.** Hold the phone sideways, all lights on.
 Record the voice afterwards, in a quiet room. Speak slowly. **Nine shots only.**
 
 | # | Time | What we see | What we say |
@@ -9,7 +9,7 @@ Record the voice afterwards, in a quiet room. Speak slowly. **Nine shots only.**
 | 2 | 0:05 | **One shot, no cut:** a friend opens the door and walks in. The phone in the same picture changes to "Is it one of you?" | (silence) |
 | 3 | 0:14 | Thumb presses NO. The buzzer sounds, the friend runs out | (let the buzzer speak) |
 | 4 | 0:22 | Title: KHAALI GHAR | "Khaali Ghar. It guards an empty home with no camera and no microphone." |
-| 5 | 0:30 | Board A, the router and Board B. Then the phone: Room tab while somebody walks | "Two small boards and the home router fill the room with WiFi. When a body moves, the WiFi changes. The figure is only a drawing: we know that something moved, not who or where." |
+| 5 | 0:30 | The router and Board B. Then the phone: Room tab while somebody walks | "One small board, and the WiFi you already have. When a body moves, the WiFi changes. The figure is only a drawing: we know that something moved, not who or where." |
 | 6 | 0:50 | AWS console: IoT Core messages coming in, then the Step Functions graph turning green | "Behind this is AWS. IoT Core receives the board. Step Functions asks the family and waits two minutes. If nobody answers and it keeps moving, the alarm sounds." |
 | 7 | 1:15 | Telegram on a parent's phone, with the Hindi voice. Then the neighbour's message | "Not everyone at home reads English, so Amazon Polly speaks Hindi. The neighbour is asked to check from outside, and not go in." |
 | 8 | 1:35 | Police Report. Change one event in DynamoDB, the app says "Record changed" | "We can't tell the police who it was. We can tell them exactly when. A locked copy in S3 shows if somebody changes the record." |

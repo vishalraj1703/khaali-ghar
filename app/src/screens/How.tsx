@@ -13,7 +13,7 @@ export function How({ home }: { home: HomeData }) {
   const alarm = alert?.status === "alarm";
 
   const steps: { icon: IconName; title: string; by: string; text: string; active: boolean; tone?: string }[] = [
-    { icon: "waves", title: "WiFi fills the room", by: "Board A and the home router", text: "A moving body disturbs the WiFi, like a hand in water.", active: on, tone: moving ? "move" : "quiet" },
+    { icon: "waves", title: "WiFi fills the room", by: "The home router", text: "A moving body disturbs the WiFi, like a hand in water.", active: on, tone: moving ? "move" : "quiet" },
     { icon: "checking", title: "Board B notices", by: "Small board at home", text: "It compares the WiFi with the empty room. A sensor also watches the doorway.", active: on, tone: moving ? "move" : "quiet" },
     { icon: "lock", title: "Safe line to the cloud", by: "AWS IoT Core", text: "Encrypted, with a certificate for the board. If the power is cut, AWS notices and tells you.", active: on },
     { icon: "history", title: "Remember and decide", by: "AWS Lambda, DynamoDB and S3", text: "Keeps the latest status and the history. Each event gets a fingerprint linked to the one before, and a copy goes to locked storage (Amazon S3), so nobody can secretly change it.", active: on },
@@ -51,7 +51,7 @@ export function How({ home }: { home: HomeData }) {
           <li>It knows that something moved, not who or where.</li>
           <li>It can miss someone who stands completely still.</li>
           <li>Pets, or a fan that is slowing down after you switch it off, can look like a person.</li>
-          <li>The router and both boards need power.</li>
+          <li>The router and our board need power.</li>
         </ul>
       </section>
       <section className="card">

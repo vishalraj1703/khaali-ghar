@@ -15,7 +15,7 @@ export function Start({ online }: { online: boolean }) {
   if (layout !== null) return null; // arranged already, or not known yet
 
   const steps = [
-    { done: online, text: "Board B is online", help: "Plug in both boards." },
+    { done: online, text: "Board B is online", help: "Plug in Board B." },
     { done: !!family?.people.length, text: "Family phones are added", help: "The guard turns on by itself when they all leave. They are added on the board." },
     { done: false, text: "Your room is arranged and learned", help: "Takes about 5 minutes." },
   ];
