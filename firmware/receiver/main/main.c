@@ -114,9 +114,34 @@ static int distance_cm(void)    // -1 if no echo, or farther than 4 m
 // reliable is that the steady empty reading changes: the doorway counts as crossed when 3 of the last 5
 // readings are more than 6 cm outside the learned range, or have no echo. A range, because two surfaces behind the
 // doorway can answer in turn (115 and 123 cm in our room).
+// If somebody stood there while it learned, the empty doorway would look crossed for ever. So when nearly all readings
+// of 30 seconds are outside the range but steady, those become the new empty doorway. A walking person is not steady.
+static int s_hist[401], s_block[401], s_lo, s_hi; static int s_silent; static bool s_echo = true;
+static void door_range(int total)              // from s_hist: 5% to 95% of the readings, near the middle one
+{
+    int real = total - s_hist[0], sum = 0, med = 0; s_lo = s_hi = 0;
+    for (int i = 1; i <= 400; i++) {
+        sum += s_hist[i];
+        if (!s_lo && sum > real / 20) s_lo = i;
+        if (!med && sum > real / 2) med = i;
+        if (!s_hi && sum > real * 19 / 20) s_hi = i;
+    }
+    s_silent = s_hist[0] * 100 / total;        // % without an echo
+    s_echo = real >= total * 3 / 10;           // false: nothing within 4 m, so any echo is somebody
+    if (s_lo < med - 15) s_lo = med - 15;
+    if (s_hi > med + 15) s_hi = med + 15;
+}
+static bool door_steady(int total)             // from s_block: 9 of 10 readings within 6 cm of one distance, or all silent
+{
+    for (int i = 1, near = 0; i <= 400; i++) {
+        near += s_block[i]; if (i > 13) near -= s_block[i - 13];
+        if (near * 10 >= total * 9) return true;
+    }
+    return s_block[0] * 10 >= total * 9;
+}
 static void ultrasonic(void *arg)
 {
-    static int hist[401]; int nl = 0, lo = 0, hi = 0, bits = 0, hold = 0; bool echo = true;
+    int nl = 0, bits = 0, hold = 0, nb = 0, nodd = 0;
     int h[3] = {999, 999, 999}, sec[10], n = 0;
     for (int i = 0; i < 10; i++) sec[i] = 999;
     TickType_t next = xTaskGetTickCount();
@@ -128,28 +153,24 @@ static void ultrasonic(void *arg)
         sec[n++ % 10] = mid;
         int near = 999; for (int i = 0; i < 10; i++) if (sec[i] < near) near = sec[i];
         s_distance = near == 999 ? -1 : near;
-        if (s_door_learn) { s_door_learn = false; nl = 0; s_door = -1; memset(hist, 0, sizeof hist); }
-        if (nl < 100) {                       // 10 s: the range of the empty doorway (0 = no echo)
-            hist[raw < 0 ? 0 : raw]++;
-            if (++nl == 100) {
-                int real = 100 - hist[0], sum = 0, med = 0; lo = hi = 0;
-                for (int i = 1; i <= 400; i++) {
-                    sum += hist[i];
-                    if (!lo && sum > real / 20) lo = i;
-                    if (!med && sum > real / 2) med = i;
-                    if (!hi && sum > real * 19 / 20) hi = i;
-                }
-                echo = real >= 30;                // false: nothing within 4 m, so any echo is somebody
-                if (lo < med - 15) lo = med - 15;
-                if (hi > med + 15) hi = med + 15;
-                bits = hold = 0; s_door = 0;
-            }
+        if (s_door_learn) { s_door_learn = false; nl = nb = nodd = 0; s_door = -1; memset(s_hist, 0, sizeof s_hist); memset(s_block, 0, sizeof s_block); }
+        int v = raw < 0 ? 0 : raw;             // 0 = no echo
+        if (nl < 100) {                        // 10 s: the range of the empty doorway
+            s_hist[v]++;
+            if (++nl == 100) { door_range(100); bits = hold = 0; s_door = 0; }
         } else {
-            int v = raw < 0 ? 0 : raw;
-            bool odd = !v ? echo && hist[0] < 10 : !echo || v < lo - 6 || v > hi + 6;
+            bool odd = !v ? s_echo && s_silent < 10 : !s_echo || v < s_lo - 6 || v > s_hi + 6;
             bits = (bits << 1 | odd) & 31;
             if (__builtin_popcount(bits) >= 3) hold = 10; else if (hold) hold--;
             s_door = hold > 0;
+            s_block[v]++; nodd += odd;
+            if (++nb == 300) {
+                if (nodd >= 270 && door_steady(300)) {
+                    memcpy(s_hist, s_block, sizeof s_hist); door_range(300); bits = hold = 0; s_door = 0;
+                    printf("S,doorway corrected to %d-%d cm\n", s_lo, s_hi);
+                }
+                nb = nodd = 0; memset(s_block, 0, sizeof s_block);
+            }
         }
         if (s_show_cm) printf("U,%d,%d,%d\n", raw, mid == 999 ? -1 : mid, s_door);
         vTaskDelayUntil(&next, pdMS_TO_TICKS(100));
