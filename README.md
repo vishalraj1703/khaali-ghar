@@ -23,11 +23,13 @@ The signals in the demo are real recordings from our tests, unchanged. The famil
 |---|---|
 | WiFi sensing on the board | **Real.** One room, one person. 4 of 4 entries seen on 18 Dec |
 | Doorway sensor, buzzer, Away / Home / Night modes | **Real**, on the board. 25 logic cases pass on a PC. Night not tried at night yet |
-| AWS: question, YES / NO, alarm, history, Police Report | **The real board is connected to AWS since 19 Dec**, and its live movement shows on the website. The whole chain (door, question, NO, alarm, YES, report) worked on it the first time, one run so far. Board A was not connected: the router's WiFi and the doorway sensor did it |
+| AWS: question, YES / NO, alarm, history, Police Report | **The real board is connected to AWS since 19 Dec**, and its live movement shows on the website. The whole chain (door, question, NO, alarm, YES, report) worked in 4 of 4 real alarms. Board A was not connected in the first: the router's WiFi and the doorway sensor did it |
+| Replay of an incident | **Real**: the first real one has 153 seconds, with none missing. Readings are kept for 30 days |
+| Power cut | **Tested once**: Telegram said so 45 seconds after the last reading |
 | A changed event is noticed | **Tested in the real AWS**: we changed one event, the report said so, and we put it back. Removing events and rebuilding every fingerprint were tested on a pretend AWS |
 | App | **Online.** All screens tested on a laptop in phone, tablet and laptop sizes. Not on real phones yet |
 | Telling a fan from a person | **Works on our recordings** (below), and now loaded on the board. No live fan test yet |
-| Who is home, from the phones on the WiFi | **Real**: Board B sees a family phone by itself and the website shows it as home. A phone leaving and coming back is still to be tested |
+| Who is home, from the phones on the WiFi | **Real**: Board B sees a family phone by itself and the website shows it as home. It also wrote down by itself when the phone left (after 15 minutes) and came back. An alarm closing because a family phone comes home is not tested yet |
 | A phone in use close to the board | **A clue only**, never an alarm. Noticed while scrolling or using the torch, mostly not when locked: [the test](docs/phone-nearby-test.md) |
 | Telegram, with Hindi voice messages (Amazon Polly) | **Works on a real phone since 19 Dec**: commands, the question and the voice message. The message to the neighbour is not tested yet |
 | Set up your room | Works in the demo. The sensing is tested in one real room only |

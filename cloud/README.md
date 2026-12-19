@@ -7,8 +7,9 @@
 | IoT Core | Each board has its own certificate. If Board B loses power, IoT Core sends its "last will", so the family knows |
 | Step Functions | Waits 1 or 2 minutes for an answer, even if the phone is off, and shows every step in the console |
 | Lambda | Small programs that only run when something happens |
-| DynamoDB | Latest status, the history (deleted after 30 days) and open questions |
+| DynamoDB | Latest status, the history and the readings for the replay (both deleted after 30 days) and open questions |
 | S3 Object Lock | A copy of every event that nobody can change or delete for 3 days (`EvidenceLockDays`; a real home would use 90) |
+| Polly | Speaks the alert in Hindi in the Telegram message |
 | Cognito | Only the family can see when the home is empty. Nobody can sign up by themselves |
 | API Gateway | The app's door to AWS; every request needs a Cognito login |
 | Amplify | Hosts the app |
