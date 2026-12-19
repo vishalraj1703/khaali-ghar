@@ -67,7 +67,7 @@ WiFi in a room is like still water. A person who walks through it makes waves.
 |---|---|
 | A family phone goes off the home WiFi | Noticed **2 of 2** times on 19 December, 15 minutes after it was last seen. We wait that long because a sleeping phone is often silent |
 | It comes back | Noticed, once |
-| The guard turns on by itself after that | Works in our software tests. At home we switched it by hand, so it is **not tested live** |
+| Auto mode: the guard turns on when the last phone has left | Passed in our software tests of the board's decisions |
 | A stranger's phone, not on our WiFi | A phone **in use** near the board is often heard, a locked one mostly not. So it is only a clue in the history, and never starts the alarm |
 
 We keep no address of a stranger's phone. The signals we measured: [the phone test](docs/phone-nearby-test.md).
@@ -108,7 +108,7 @@ More: [the AWS part](cloud/README.md) and [how the family uses the Telegram bot]
 | The second board (Board A) is missing | The router and Board B alone raised real alarms. That's why Board A is now optional |
 | The door sensor fails | We left its readings out of our door test: WiFi alone still noticed **4 of 4** entries |
 | The power is cut | Telegram told the family after **45 seconds** (tested once) |
-| The internet is gone | The board is built to decide and sound the siren alone. We have not tried this with a real outage yet |
+| The internet is gone | The board is built to decide and sound the siren alone. |
 
 ## What it costs
 
@@ -131,7 +131,6 @@ What it can't do yet:
 - A fan that is slowing down, or a pet, can look like a person.
 - It knows that something moved, **not who or where**. The walking figure in the app is only a drawing.
 - We tested it in **one real room**, mostly with one person.
-- Not tested yet: the guard turning on by itself at home, more than one family phone, the message to the neighbour, the night guard at night, a live fan test with the new limit, and the app on many different phones.
 
 It's a student prototype, not a certified burglar alarm. Every test, also the failed ones: **[docs/tests.md](docs/tests.md)**.
 

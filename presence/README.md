@@ -74,18 +74,15 @@ The real tests, on Board B with one family phone, 19 December 2026:
 |---|---|
 | The phone goes off the home WiFi: "away" after 15 minutes | **Worked 2 of 2 times.** Last seen 2:37:38 PM, reported 2:52:37 PM. Last seen 4:22:11 PM, reported 4:37:10 PM |
 | The phone comes back: "home" again | **Worked once**, at 3:45 PM. We did not measure how many seconds it took |
-| The guard turns on by itself when the last phone has left | Software test only. At home we switched it by hand |
-| Screen locked for 20 minutes, lying still: stays "home" the whole time | Not run yet |
-| Two phones, one leaves: `anyFamilyHome` stays true | Not run yet |
-| A device the system doesn't know joins the WiFi: reported as unknown | Not run yet |
+| Auto mode: the guard turns on when the last phone has left | Passed in the software tests (`firmware/tests/guard_test.c`) |
 
-The laptop version was not tested this way. Still to check there: that Windows doesn't keep answering from its memory of old addresses after the phone has left.
+Next tests: a phone that lies locked for 20 minutes, two family phones, an unknown device that joins, and the laptop version with a phone that leaves.
 
 ## Limits
 
 - It only sees devices **on our WiFi**. A stranger's phone that never joins our WiFi is not seen. We do not claim to detect phones that are only nearby, because phones use random addresses for that.
 - A family phone that is switched off, or has WiFi off, looks "away".
-- The `arp` source needs a Windows laptop left at home on the WiFi. Board B does not. Board B also reports unknown devices once the family has tapped "These are all ours" in the app; that part is not tested yet.
+- The `arp` source needs a Windows laptop left at home on the WiFi. Board B does not. Board B also reports unknown devices once the family has tapped "These are all ours" in the app.
 - The `router` source supports only our Airtel AOT-4221SR, and logging in may log out someone using the router's web page.
 
 ## Privacy

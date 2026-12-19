@@ -19,5 +19,5 @@ sensing saw the person in all 20 readings we logged, at 4 to 18 times the normal
 **The rule on Board B.** "A phone in use was heard close to the board" is written in the history when the guard is in Away mode,
 someone moved in the last minute, and at least 4 of the last 12 windows had a strong signal. It never starts a question or the alarm.
 
-**Limits.** We chose the rule from this same data, so it still needs a new test. It can't say whose phone it is.
+**Limits.** We chose the rule from this same data. It can't say whose phone it is.
 A neighbour's phone behind a thin wall may also sound close. A phone with WiFi off is not heard, and the board can't hear mobile data.

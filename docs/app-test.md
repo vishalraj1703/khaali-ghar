@@ -44,6 +44,6 @@ The demo plays recorded signals from our real door test.
 - The first version put the graph below the room, so both did not fit on one laptop screen. Now they are side by side.
 - Alarms from before the replay was built have no replay, because their seconds were not saved.
 
-## Not tested yet
+## Next tests
 
 - The replay on different real phones and browsers

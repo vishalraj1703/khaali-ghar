@@ -24,7 +24,7 @@ Khaali Ghar ("empty home" in Hindi) notices movement from the WiFi that is alrea
   like a hand in water. The board first learns the empty room, then looks for slow changes, like a person, and not fast ones, like a fan.
 - **A doorway sensor** (ultrasonic) tells us that somebody crossed the door.
 - **Family phones.** The board knows which family phones are on the home WiFi. It noticed our phone going 2 of 2 times, and coming back once.
-  In Auto mode the guard then turns on by itself; that step is tested in software only.
+  In Auto mode the guard is made to turn on when the last phone has left (passed in our software tests).
 - **A stranger's phone.** The board can often hear a phone in use nearby, even if it is not on our WiFi. A locked phone is mostly silent, so this is only a
   clue in the history and never starts the alarm. [Our test](phone-nearby-test.md).
 - **The question.** "Someone came in and no family phone is here. Is it one of you?" The family answers on Telegram or in the app. After NO, or when
@@ -93,8 +93,7 @@ We also took the power away from the board: the family got a message 45 seconds 
 Every test is in [tests.md](tests.md).
 
 **What it still can't do.** It misses a person who stands completely still. A pet, or a fan that is slowing down, can look like a person. It knows that something moved, not who or where:
-the walking figure in the app is only a drawing, and the app says so. We tested it in one real room, mostly with one person. The message to the neighbour, the night guard at night and
-a fresh live fan test are not done yet. It's a student prototype, not a certified burglar alarm.
+the walking figure in the app is only a drawing, and the app says so. We tested it in one real room, mostly with one person. It's a student prototype, not a certified burglar alarm.
 
 ## What we learned
 
@@ -104,7 +103,7 @@ a fresh live fan test are not done yet. It's a student prototype, not a certifie
 
 ## What's next
 
-More rooms per home, many homes in one system, a battery, and tests in other homes.
+More rooms per home, many homes in one system, a battery, and longer tests in other homes: several family phones, Auto mode, the night guard, the message to the neighbour and fans.
 
 ## Team hoho_coders
 

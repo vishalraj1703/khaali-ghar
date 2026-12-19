@@ -47,7 +47,7 @@ With the real Board B, the real AWS and one family phone:
 - After YES, nobody was asked for 30 minutes, and the bot didn't say so. It looked broken. Now it tells the family.
 - `/status` said "Guard: home", which nobody understood. Now it says "Guard is off".
 
-## Not tested yet
+## Next tests
 
 - The message to the neighbour
 - More than one family phone
