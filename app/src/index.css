@@ -411,3 +411,7 @@ button, a { touch-action: manipulation; }
 .replay-bar .btn { width: auto; flex: none; }
 .replay-bar .num { white-space: nowrap; }
 .replay-bar input { flex: 1; min-width: 60px; accent-color: var(--quiet); }
+
+/* the way out of the demo */
+.demo-exit { font: inherit; font-size: 14px; font-weight: 600; color: inherit; background: var(--raised); border: 0; border-radius: 20px; padding: 0 14px; min-height: 36px; cursor: pointer; white-space: nowrap; }
+@media (max-width: 480px) { .demo-more { display: none; } }

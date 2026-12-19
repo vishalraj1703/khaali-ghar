@@ -94,11 +94,9 @@ export function Home({ home }: { home: HomeData }) {
         </div>
         <Switch label="Demo mode" on={isDemo()} onChange={setDemo} />
       </section>
-      {isSignedIn() && (
-        <button className="btn" onClick={signOut}>
-          <Icon name="lock" /> Sign out
-        </button>
-      )}
+      <button className="btn" onClick={signOut}>
+        <Icon name="lock" /> {isSignedIn() ? "Sign out" : "Exit the demo and sign in"}
+      </button>
       </div>
     </>
   );
