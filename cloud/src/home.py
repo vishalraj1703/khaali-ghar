@@ -542,7 +542,8 @@ def telegram_command(words):
         if not is_live(l):
             return "Home device is offline."
         what = {"quiet": "All quiet", "checking": "Checking movement", "movement": "Movement at home"}[l["state"]]
-        return f"{what}. Guard: {l['mode']}."
+        guard = {"home": "off", "away": "on", "night": "on for the night, it watches the door"}.get(l["mode"], l["mode"])
+        return f"{what}. Guard is {guard}."
     if cmd == "/on":
         do_command({"mode": "away"})
         return "Guard is turning ON. It starts in about a minute, so please leave the room."
