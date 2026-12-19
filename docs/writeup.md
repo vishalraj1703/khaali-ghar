@@ -23,7 +23,10 @@ Khaali Ghar ("empty home" in Hindi) notices movement from the WiFi that is alrea
 - **One small ESP32 board and the home's own router.** The router sends WiFi, and our board measures how it arrives. A moving body disturbs it,
   like a hand in water. The board first learns the empty room, then looks for slow changes, like a person, and not fast ones, like a fan.
 - **A doorway sensor** (ultrasonic) tells us that somebody crossed the door.
-- **Family phones.** The board knows which family phones are on the home WiFi. When all have left, the guard turns on by itself.
+- **Family phones.** The board knows which family phones are on the home WiFi. It noticed our phone going 2 of 2 times, and coming back once.
+  In Auto mode the guard then turns on by itself; that step is tested in software only.
+- **A stranger's phone.** The board can often hear a phone in use nearby, even if it is not on our WiFi. A locked phone is mostly silent, so this is only a
+  clue in the history and never starts the alarm. [Our test](phone-nearby-test.md).
 - **The question.** "Someone came in and no family phone is here. Is it one of you?" The family answers on Telegram or in the app. After NO, or when
   nobody answers for 2 minutes and it keeps moving, the siren starts.
 - **The Police Report.** We can't tell the police who it was. We can tell them exactly when, so they know which minutes of camera footage to look at.

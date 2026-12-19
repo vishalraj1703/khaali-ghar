@@ -59,7 +59,18 @@ WiFi in a room is like still water. A person who walks through it makes waves.
 - The board first **learns the empty room** for 20 seconds. After that, everything is compared with it.
 - A person makes **slow** waves and a fan makes **fast** ones, so the board can tell them apart.
 - An **ultrasonic sensor** at the door tells us that somebody crossed it.
-- The board also knows which **family phones** are on the home WiFi. When all have left, the guard turns on by itself.
+- The board also knows which **family phones** are on the home WiFi. In Auto mode, the guard turns on when all have left.
+
+### What the phones tell us
+
+| What we tried | What happened |
+|---|---|
+| A family phone goes off the home WiFi | Noticed **2 of 2** times on 19 December, 15 minutes after it was last seen. We wait that long because a sleeping phone is often silent |
+| It comes back | Noticed, once |
+| The guard turns on by itself after that | Works in our software tests. At home we switched it by hand, so it is **not tested live** |
+| A stranger's phone, not on our WiFi | A phone **in use** near the board is often heard, a locked one mostly not. So it is only a clue in the history, and never starts the alarm |
+
+We keep no address of a stranger's phone. The signals we measured: [the phone test](docs/phone-nearby-test.md).
 
 The board decides by itself, so the sensing and the siren don't need the internet.
 
@@ -120,7 +131,7 @@ What it can't do yet:
 - A fan that is slowing down, or a pet, can look like a person.
 - It knows that something moved, **not who or where**. The walking figure in the app is only a drawing.
 - We tested it in **one real room**, mostly with one person.
-- Not tested yet: the message to the neighbour, the night guard at night, a live fan test with the new limit, and the app on many different phones.
+- Not tested yet: the guard turning on by itself at home, more than one family phone, the message to the neighbour, the night guard at night, a live fan test with the new limit, and the app on many different phones.
 
 It's a student prototype, not a certified burglar alarm. Every test, also the failed ones: **[docs/tests.md](docs/tests.md)**.
 

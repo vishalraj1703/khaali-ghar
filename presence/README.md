@@ -68,17 +68,18 @@ First look at the home WiFi, 18 December 2026, from a laptop:
 
 So sleeping devices don't answer every check. That is why a phone counts as away only after 15 minutes without any answer.
 
-The real tests with phones:
+The real tests, on Board B with one family phone, 19 December 2026:
 
 | Test | Result |
 |---|---|
-| 1. Phone on the home WiFi, screen locked for 20 minutes, lying still: stays "home" the whole time | Not run yet |
-| 2. Walk away with the phone, out of WiFi range: "away" after the timeout, with `lastSeen` correct | Not run yet |
-| 3. Come back: "home" again, and how many seconds it took | Not run yet |
-| 4. Two phones, one leaves: `anyFamilyHome` stays true | Not run yet |
-| 5. A device the system doesn't know joins the WiFi: reported as unknown | Not run yet |
+| The phone goes off the home WiFi: "away" after 15 minutes | **Worked 2 of 2 times.** Last seen 2:37:38 PM, reported 2:52:37 PM. Last seen 4:22:11 PM, reported 4:37:10 PM |
+| The phone comes back: "home" again | **Worked once**, at 3:45 PM. We did not measure how many seconds it took |
+| The guard turns on by itself when the last phone has left | Software test only. At home we switched it by hand |
+| Screen locked for 20 minutes, lying still: stays "home" the whole time | Not run yet |
+| Two phones, one leaves: `anyFamilyHome` stays true | Not run yet |
+| A device the system doesn't know joins the WiFi: reported as unknown | Not run yet |
 
-Test 2 also checks that Windows doesn't keep answering from its memory of old addresses after the phone has left.
+The laptop version was not tested this way. Still to check there: that Windows doesn't keep answering from its memory of old addresses after the phone has left.
 
 ## Limits
 
