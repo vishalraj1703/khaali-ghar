@@ -22,6 +22,7 @@ const look: Record<EventKind, { icon: IconName; tone: string; alert?: boolean }>
   online: { icon: "wifi", tone: "quiet" },
   movement_end: { icon: "check", tone: "quiet", alert: true },
   new_device: { icon: "wifi", tone: "warn" },
+  phone_near: { icon: "wifi", tone: "warn" },
   simulated: { icon: "play", tone: "warn", alert: true },
 };
 

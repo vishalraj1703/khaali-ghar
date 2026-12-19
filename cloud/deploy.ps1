@@ -48,7 +48,7 @@ try {
     npm ci --ignore-scripts | Out-Null; if ($LASTEXITCODE) { throw 'npm ci failed' }
     npm run build | Out-Null; if ($LASTEXITCODE) { throw 'app build failed' }
     $zip = Join-Path $env:TEMP 'khaali-ghar-app.zip'; Remove-Item $zip -ErrorAction SilentlyContinue
-    Push-Location dist; & tar.exe -a -c -f $zip (Get-ChildItem -Name); Pop-Location   # names without "./", or Amplify answers 404
+    Push-Location dist; & "$env:SystemRoot\System32\tar.exe" -a -c -f $zip (Get-ChildItem -Name); Pop-Location   # names without "./", or Amplify answers 404
     if ($LASTEXITCODE) { throw 'zip failed' }
     $job = Invoke-Aws amplify create-deployment --app-id $out.SiteId --branch-name main --output json | Out-String | ConvertFrom-Json
     Invoke-WebRequest -UseBasicParsing -Method Put -InFile $zip -Uri $job.zipUploadUrl -ContentType 'application/zip' | Out-Null

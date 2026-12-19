@@ -18,7 +18,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 KEEP_DAYS = 30
 OFFLINE_AFTER = 15            # seconds without a status
 KINDS = {"movement", "alert_sent", "answered_yes", "answered_no", "no_answer", "alarm", "neighbour_told", "armed",
-         "disarmed", "family_left", "family_home", "offline", "online", "simulated", "movement_end", "new_device"}
+         "disarmed", "family_left", "family_home", "offline", "online", "simulated", "movement_end", "new_device", "phone_near"}
 
 _table = _tg = None
 

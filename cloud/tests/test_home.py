@@ -164,6 +164,11 @@ class TestRest(Base):
         home.on_event({"kind": "new_device", "id": "b1-9", "text": "A device we don't know joined the home WiFi"})
         self.assertIn("No alarm", self.texts(11)[0]); self.assertEqual(self.texts(99), []); self.assertEqual(self.flows, [])
 
+    def test_phone_near_is_only_a_clue(self):
+        home.on_event({"kind": "phone_near", "id": "b1-9", "text": "A phone in use was heard close to the board"})
+        self.assertEqual(json.loads(home.api({"routeKey": "GET /events"})["body"])[0]["kind"], "phone_near")
+        self.assertEqual(self.texts(11), []); self.assertEqual(self.flows, [])
+
     def test_messages_from_an_internet_outage(self):
         then = home.iso(home.now_ms() - 600000)
         home.on_event({"kind": "alert_sent", "id": "b1-8", "alertId": "b1-8", "ts": then}); self.assertEqual(self.flows, [])

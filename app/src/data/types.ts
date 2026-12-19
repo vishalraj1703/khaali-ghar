@@ -46,7 +46,8 @@ export type EventKind =
   | "online"
   | "simulated"
   | "movement_end"
-  | "new_device";
+  | "new_device"
+  | "phone_near";
 
 export interface HomeEvent {
   id: string;

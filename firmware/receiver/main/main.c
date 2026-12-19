@@ -55,8 +55,11 @@ static void on_csi(void *ctx, wifi_csi_info_t *i)   // runs in the WiFi task, so
 }
 
 // Phones that look for WiFi send "probe requests", even if they never join ours. We only count them and note the
-// strongest one; no address is kept or sent. A measurement for now (printed in the S line), not part of the alarm.
+// strongest one; no address is kept or sent. A phone in use close by searches often and strongly: at least 4 of the last
+// 12 five-second windows had one at -55 dBm or more (docs/phone-nearby-test.md). Only a clue: it never starts an alarm.
 static volatile int s_probes, s_probe_best = -127;
+static volatile bool s_phone_near;
+static void phone_windows(int best) { static unsigned seen; seen = (seen << 1 | (best >= -55)) & 0xfff; s_phone_near = __builtin_popcount(seen) >= 4; }
 static void on_packet(void *buf, wifi_promiscuous_pkt_type_t type)
 {
     const wifi_promiscuous_pkt_t *p = buf;
@@ -235,6 +238,13 @@ static void decide(void *arg)   // every 0.5 s: decide; every 1 s: print one sta
         s_siren = s_guard.alert == ALERT_ALARM;
         if (presence_new_device()) on_event("new_device", "A device we don't know joined the home WiFi");
 
+        // The guard is on, someone moved in the last minute, and a phone is in use close by: note it once in 10 minutes
+        static uint32_t moved, noted;
+        if (moving) moved = ms | 1;
+        if (s_phone_near && s_guard.mode == MODE_AWAY && moved && ms - moved < 60000 && (!noted || ms - noted > 600000)) {
+            noted = ms | 1; on_event("phone_near", "A phone in use was heard close to the board");
+        }
+
         const char *like = moving || pretend || d.run ? "person" : d.fan >= 6 ? "fan" : "none";   // what the WiFi signal looks like
         const char *state = moving || pretend ? "movement" : d.run ? "checking" : "quiet";
         if (s_door == 1) door_seen = ms | 1;
@@ -311,7 +321,7 @@ void app_main(void)
         wifi_ap_record_t ap = {0};
         int up = esp_wifi_sta_get_ap_info(&ap) == ESP_OK;
         if (up) memcpy(s_router, ap.bssid, 6);
-        printf("S,up=%d,channel=%d,rssi=%d,dropped=%lu,step_ms=%d,free=%lu,aws=%d,probes=%d,probe_rssi=%d\n", up, ap.primary, ap.rssi, (unsigned long)s_dropped, s_step_ms, (unsigned long)esp_get_free_heap_size(), cloud_connected(), s_probes, s_probe_best); s_probes = 0; s_probe_best = -127;
+        printf("S,up=%d,channel=%d,rssi=%d,dropped=%lu,step_ms=%d,free=%lu,aws=%d,probes=%d,probe_rssi=%d\n", up, ap.primary, ap.rssi, (unsigned long)s_dropped, s_step_ms, (unsigned long)esp_get_free_heap_size(), cloud_connected(), s_probes, s_probe_best); phone_windows(s_probe_best); s_probes = 0; s_probe_best = -127;
         vTaskDelay(pdMS_TO_TICKS(5000));
     }
 }
