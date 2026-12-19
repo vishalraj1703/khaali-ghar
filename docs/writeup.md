@@ -91,11 +91,12 @@ The Police Report has these events, and each one matches its locked copy.
 | 30 minutes of empty room (18 Dec) | **Failed**: 7 short false movements. We raised the limit from 2x to 3x the empty room. In the same log, 3x was only reached for single seconds, and the rule needs 3 in a row |
 | Fan or person, on our 17 Dec recordings | Walking looked like a person 100% of the time, only the fan looked like a fan 96%. The limit was chosen from the same recordings |
 | Fan slowing down, with the new limit | **Still a false alert** |
-| The whole chain on the real board and AWS (19 Dec) | 3 real alarms, all worked: two with NO, one where nobody answered for 2 minutes. In the last one the doorway sensor noticed at 5:04:08 PM and the family was asked 2 seconds later. All with one person |
+| The whole chain on the real board and AWS (19 Dec) | 4 real alarms, all worked: three with NO, one where nobody answered for 2 minutes. In the third the doorway sensor noticed at 5:04:08 PM and the family was asked 2 seconds later. One of the four was answered by a parent |
 | A phone in a pocket (19 Dec) | The phone was almost silent. The WiFi saw the walking person in all 20 readings we logged, at 4 to 18 times the empty room. [Details](phone-nearby-test.md) |
-| Doorway sensor after it was moved (19 Dec) | **Failed**: two surfaces answered in turn and it said "crossed" nearly all the time. It now learns the whole normal range, and still sees 4 of 4 recorded entries |
+| Doorway sensor after it was moved (19 Dec) | **Failed**: two surfaces answered in turn and it said "crossed" nearly all the time. It now learns the whole normal range, and still sees 4 of 4 recorded entries. **Failed again** when somebody stood near the door while it learned: it then said "crossed" for half an hour. Now it corrects itself in about a minute |
 | 30 minutes of empty room again, 3x limit, read through AWS (19 Dec) | **2 short false movements**, down from 7. Both came from the optional Board A, which hung on a wall shared with the kitchen: WiFi passes through walls. The router's signal was above 3x for 3 single seconds only, so alone it would not have reported movement. The doorway sensor had 0 false crossings |
 | Telegram (19 Dec) | The question and the Hindi voice message reached a real phone. The neighbour message is not tested yet |
+| Power cut (19 Dec) | We took the power away from Board B. 45 seconds after its last reading, Telegram said that the home device is offline. One test |
 | **[CHECK]** Walking test: 2 normal and 2 slow entries, night guard, away guard | ___ |
 
 One real room and one person. Other rooms can be set up, but we have not tested the sensing there. This is a prototype, not a certified burglar alarm.
