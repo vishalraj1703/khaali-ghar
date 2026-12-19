@@ -330,9 +330,27 @@ export function buildRoom(l: Layout): Room {
 
   // ---- the devices: two small boards, and a router with two aerials, each with a light ----
   const line = sensorLine(l);
+  let onWall = -1; // the wall Board A hangs on, if it does
   const place = (kind: "A" | "B" | "R") => {
     const { x, z } = only(l, kind);
     let top = standsOn(l, x, z);
+    const gap = [l.d / 2 - z, l.w / 2 - x, l.d / 2 + z, l.w / 2 + x]; // to each wall
+    const side = gap.indexOf(Math.min(...gap));
+    if (!top && kind === "A" && gap[side] < 0.2) {
+      // Board A hangs on the wall. If that wall is cut away in the picture, a piece of it stays to show where.
+      const y = 1.75;
+      if (low.includes(side)) {
+        const piece = new Group();
+        piece.rotation.y = (side * Math.PI) / 2;
+        piece.position.set(side === 1 ? W / 2 : side === 3 ? -W / 2 : x * UNIT, 0, side === 0 ? D / 2 : side === 2 ? -D / 2 : z * UNIT);
+        group.add(piece);
+        const glass = std(colors.main, 0.9);
+        Object.assign(glass, { transparent: true, opacity: 0.38, depthWrite: false });
+        add(box(1.15, 2.3, 0.1), glass, 0, 1.15, 0.02, piece).castShadow = false;
+      }
+      onWall = side;
+      return new Vector3(x * UNIT, y, z * UNIT);
+    }
     if (!top) {
       top = 1.4; // nothing to stand on: a small stand
       add(new CylinderGeometry(0.04, 0.04, top, 10), timber, x * UNIT, top / 2, z * UNIT);
@@ -363,6 +381,16 @@ export function buildRoom(l: Layout): Room {
   const tin = std("#c4c8cc", 0.35);
   for (const name of ["A", "B"] as const) {
     const { x, y, z } = SPOT[name];
+    if (name === "A" && onWall >= 0) {
+      const g = new Group(); // flat on the wall, facing the room
+      g.position.set(x, y, z);
+      g.rotation.y = (onWall * Math.PI) / 2 + Math.PI;
+      group.add(g);
+      add(soft(0.62, 0.36, 0.07, 0.02), pcb, 0, 0, -0.06, g);
+      add(box(0.26, 0.22, 0.07), tin, -0.1, 0, 0, g);
+      add(box(0.12, 0.12, 0.1), device.A.light, 0.18, 0, 0, g);
+      continue;
+    }
     add(soft(0.6, 0.07, 0.34, 0.02), pcb, x, y - 0.25, z);
     add(box(0.26, 0.07, 0.22), tin, x - 0.1, y - 0.19, z);
     add(box(0.1, 0.09, 0.1), device[name].light, x + 0.18, y - 0.18, z);

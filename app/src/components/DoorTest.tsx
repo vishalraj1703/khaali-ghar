@@ -64,7 +64,7 @@ export function DoorTest() {
           <Panel key={i} name={`Came in, time ${i + 1}`} rows={rows} />
         ))}
       </div>
-      <p className="sub">The router's signal and the doorway sensor saw all 4 entries. Board A's signal saw none of them here, which is why we use more than one. Gaps: that signal was not heard for a few seconds.</p>
+      <p className="sub">The doorway sensor and the router's WiFi each saw all 4 entries, so if the doorway sensor fails, the WiFi alone still notices somebody coming in. Board A's signal saw none of them here. Gaps: that signal was not heard for a few seconds.</p>
     </section>
   );
 }

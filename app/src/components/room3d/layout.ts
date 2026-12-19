@@ -58,7 +58,7 @@ export const EXAMPLE: Layout = {
     { kind: "bed", x: 0.71, z: -0.25, turn: 0 },
     { kind: "desk", x: -0.68, z: -1.01, turn: 0 },
     { kind: "chair", x: -0.81, z: -0.52, turn: 0 },
-    { kind: "A", x: -0.15, z: -0.81, turn: 0 },
+    { kind: "A", x: -1.22, z: 0.2, turn: 0 }, // on the left wall, halfway between the desk and the door
     { kind: "B", x: 0.22, z: 0.77, turn: 0 },
     { kind: "R", x: -1.16, z: -1.03, turn: 0 },
   ],
@@ -72,7 +72,7 @@ export const NEW_ROOM: Layout = {
     { kind: "window", x: -0.5, z: -1.75, turn: 2 },
     { kind: "bed", x: 0.9, z: -0.7, turn: 0 },
     { kind: "desk", x: -0.87, z: -1.46, turn: 0 },
-    { kind: "A", x: -0.4, z: -1.35, turn: 0 },
+    { kind: "A", x: -1.4, z: 0.1, turn: 0 },
     { kind: "R", x: -1.3, z: -1.5, turn: 0 },
     { kind: "B", x: 0.2, z: 1.2, turn: 0 },
   ],
