@@ -212,7 +212,7 @@ def answer(alert_id, yes, by):
         if not set_alert(alert_id, "family", only_if="alarm", by=by):
             return False
         command("yes")
-        tell_family(f"{by} said it is one of you. The alarm is off.")
+        tell_family(f"{by} said it is one of you. The alarm is off. We won't ask again for 30 minutes. To guard again now, send /off and then /on.")
         tell_neighbour("False alarm, sorry. The family said it is one of them. You don't need to do anything.")
         return True
     return False
@@ -376,7 +376,7 @@ def step(e, _ctx=None):
             speak("door" if alert["why"] == "door" else "movement", family_chats())
     elif do == "family":
         set_alert(aid, "family")
-        tell_family(f"OK, {e.get('by') or 'family'} said it's one of you. No alarm.")
+        tell_family(f"OK, {e.get('by') or 'family'} said it's one of you. No alarm. We won't ask again for 30 minutes. To guard again now, send /off and then /on.")
     elif do == "check":
         a, live = get("ALERT"), get("LIVE")
         if a and a["id"] == aid and a["status"] not in ("waiting", "answered"):
