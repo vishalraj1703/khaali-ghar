@@ -35,7 +35,7 @@ The signals in the demo are real recordings from our tests, unchanged. The famil
 
 ## How the sensing works
 
-We started with two boards. Our door test showed that the home router alone saw all 4 entries, so Board A is now optional.
+We started with two boards. Our door test showed that the home router alone saw all 4 entries, so Board A is now optional. Board B uses whichever signals it hears, and learns the empty room for each one.
 
 Board B can listen to two WiFi signals and reads the channel state information (CSI) of each packet:
 

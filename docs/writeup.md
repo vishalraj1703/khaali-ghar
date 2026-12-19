@@ -19,6 +19,7 @@ Khaali Ghar ("empty house") notices movement from the WiFi that is already in th
 - **One small ESP32 board and the home's own router.** The router sends WiFi, and our board (Board B) measures how the signal arrives. A moving body
   disturbs it, like a hand in water. The decision is made on Board B, so it also works without internet. We started with two boards. In our door test the router alone saw all 4 entries and the second
   board saw none, so the family needs only one. Board A stays as an option for homes where the router is far away; its best place is still to be tested.
+  Board B works with whichever signals it hears: the router, Board A or both. It learns the empty room for each one, and a signal that drops out does not stop the other.
 - **A doorway sensor** (ultrasonic) tells us that someone crossed the door.
 - **Family phones.** Board B knows which family phones are on the home WiFi. When all have left, the guard turns on by itself.
   Someone comes in and no family phone is there? Then it asks.
