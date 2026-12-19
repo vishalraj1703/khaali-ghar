@@ -4,7 +4,7 @@
 
 | Service | Why we use it |
 |---|---|
-| IoT Core | Each board has its own certificate. If Board B loses power, IoT Core sends its "last will", so the family knows |
+| IoT Core | Board B has its own certificate. If Board B loses power, IoT Core sends its "last will", so the family knows |
 | Step Functions | Waits 1 or 2 minutes for an answer, even if the phone is off, and shows every step in the console |
 | Lambda | Small programs that only run when something happens |
 | DynamoDB | Latest status, the history and the readings for the replay (both deleted after 30 days) and open questions |

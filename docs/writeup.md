@@ -46,7 +46,8 @@ Khaali Ghar ("empty home" in Hindi) notices movement from the WiFi that is alrea
 |---|---|
 | 9:26:18 | The WiFi signal starts to rise while the door opens |
 | 9:26:20 | The doorway sensor: somebody crossed the door |
-| 9:26:21 | The family is asked, with YES and NO buttons and a Hindi voice message |
+| 9:26:21 | The board raises the question |
+| 9:26:25 | AWS starts sending it to Telegram, with YES and NO buttons and a Hindi voice message |
 | 9:26:33 | The signal reaches 44.8 times the empty room |
 | 9:26:39 | NO on Telegram, and the siren starts in the same second |
 | 9:26:54 | YES, and the siren stops |
@@ -69,6 +70,10 @@ the home router and one board were enough. In our door test on 18 December, the 
 | **Amplify** | Hosts the app, which can be added to the phone's home screen |
 | **Polly** | Speaks the alert in Hindi, for parents and grandparents who don't read English |
 | **SSM Parameter Store, CloudWatch, Budgets** | Encrypted bot token, logs, and a mail if the cost passes our limit |
+
+![One real run in AWS Step Functions: ask the family, wait, NO, sound the alarm](images/step-functions-run.svg)
+
+*One real alert in AWS, the one in our film. Step Functions asks the family, waits for the answer, and then sounds the alarm.*
 
 We used the main idea of a blockchain (linked fingerprints) without running one: one family doesn't need a network of strangers to agree.
 We changed an event in the real AWS, and the report noticed. On a test copy of AWS we also rebuilt every fingerprint to hide the change. The locked copy still gave it away.
@@ -114,6 +119,6 @@ More rooms per home, many homes in one system, a battery, and longer tests in ot
 
 ## Tools and other people's work
 
-- **AI tools:** Claude Code assisted with code, documents and smaller tasks such as editing the film. ChatGPT gave feedback on the idea.
+- **AI tools:** Claude Code wrote much of the code. ChatGPT gave feedback on the idea.
 - **The film:** the voice is Kokoro, an open source text-to-speech voice. The film was made with HyperFrames and FFmpeg.
 - **Code:** ESP-IDF and esp-csi (Espressif), NumPy, pySerial, boto3, moto, paho-mqtt, React, Vite, three.js, and the Anek Latin font (Ek Type).

@@ -36,7 +36,7 @@ With the real Board B, the real AWS and one family phone:
 | What we tried | Result |
 |---|---|
 | `/status` and `/on` | Both answered, and the guard turned on |
-| Somebody comes in through the door | The question was sent 2 seconds after the doorway sensor noticed |
+| Somebody comes in through the door | The board raised the question 2 seconds after the doorway sensor noticed, and AWS started sending it 4 seconds later |
 | Hindi voice message | Arrived after the question, 9 seconds long, and again when the alarm started |
 | YES | No alarm, and the bot says that it won't ask again for 30 minutes |
 | NO, in the 9:26 PM test of our film | The siren started in the same second, 18 seconds after the question |

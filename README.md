@@ -37,7 +37,7 @@ The signals in the demo are real recordings from our tests. The family, the time
 
 ![The WiFi signal rises from 1 to 44.8 times the empty room when somebody comes in](docs/images/real-alarm.svg)
 
-Somebody opened the door, and **one second after the doorway was crossed the family was asked**. 18 seconds later they pressed NO, and the siren started in the same second. The second hill is the thief moving again.
+Somebody opened the door, and **one second after the doorway was crossed the board raised the question**. AWS started sending it to the family's phones about 5 seconds after the crossing. They pressed NO, and the siren started within a second. The second hill is the thief moving again.
 
 On that day the real board asked us 13 times. This is all of them, from the history in AWS:
 
@@ -87,7 +87,7 @@ The board decides by itself, so the sensing and the siren don't need the interne
 
 | Service | Its job here |
 |---|---|
-| **IoT Core** | Each board has its own certificate. If the board goes silent, AWS notices |
+| **IoT Core** | Board B has its own certificate. If the board goes silent, AWS notices |
 | **Lambda** | Runs only when something happens |
 | **Step Functions** | Asks the family, waits for the answer and decides |
 | **DynamoDB** | Live status, history, and every second for the replay |
@@ -96,6 +96,10 @@ The board decides by itself, so the sensing and the siren don't need the interne
 | **API Gateway, Cognito** | Only the signed-in family can see that the home is empty |
 | **Amplify** | Hosts the app |
 | **Parameter Store, CloudWatch, Budgets** | Secret bot token, logs, and a mail if it gets expensive |
+
+![One real run in AWS Step Functions: ask the family, wait, NO, sound the alarm](docs/images/step-functions-run.svg)
+
+*One real alert in AWS, the one in our film. Step Functions asks the family, waits for the answer, and then sounds the alarm.*
 
 **A record that can't be quietly changed.** Each event carries a fingerprint of itself and of the event before it. We changed one event in the real AWS, and the Police Report noticed. The locked copy still showed the truth.
 
