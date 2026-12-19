@@ -10,6 +10,7 @@ const paths = {
   shield: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3zM8.5 12l2.5 2.5 4.5-5",
   shieldOff: "M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3zM9 9l6 6M15 9l-6 6",
   play: "M8 5v14l11-7z",
+  pause: "M8 5v14M16 5v14",
   home: "M4 11l8-7 8 7M6 9.5V20h12V9.5",
   room: "M4 4h16v16H4zM4 12h7M15 4v6",
   history: "M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4",

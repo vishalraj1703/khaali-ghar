@@ -63,6 +63,7 @@ export function roomView(live: Live | null, offline: boolean, recent: number[]):
   if (live.learning) [title, tone] = ["Learning the empty room", "learn"];
   else if (live.state === "movement") [title, tone, strength] = ["Something moved", "move", Math.max(0.3, strengthOf(held))];
   else if (live.state === "checking") [title, tone, strength] = ["Checking", "warn", 0.3];
+  else if (live.like === "fan") title = "Looks like a fan";
   if (alarm) [title, tone, strength] = ["Alarm", "move", 1];
 
   return {

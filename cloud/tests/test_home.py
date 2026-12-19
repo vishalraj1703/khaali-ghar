@@ -156,6 +156,14 @@ class TestRecord(Base):
             home.on_event({"kind": "movement_end", "id": "b1-8", "text": "Movement stopped"})
         r = self.report()[1]["record"]; self.assertTrue(r["ok"]); self.assertEqual((r["locked"], r["total"]), (3, 4))
 
+    def test_replay_has_only_the_seconds_of_the_incident(self):
+        asked = int(home.datetime.fromisoformat(home.get("EVT#b1-5")["ts"]).timestamp())
+        for s in (-60, -15, -1, 0, 30, 599, 601, 900):
+            home.table().put_item(Item={"pk": "home-1#SEC", "sk": home.iso((asked + s) * 1000), "ts": home.iso((asked + s) * 1000), "state": "movement", "level": s, "ttl": 1})
+        r = self.report()[1]; self.assertEqual([x["level"] for x in r["replay"]], [-15, -1, 0, 30, 599]); self.assertNotIn("ttl", r["replay"][0])
+        self.assertTrue(r["record"]["ok"])
+        self.assertEqual([x["level"] for x in json.loads(json.dumps(home.replay(home.iso(asked * 1000), home.iso((asked + 40) * 1000)), default=float))], [-15, -1, 0, 30])
+
     def test_unknown_alert(self): self.assertEqual(self.report("zzz")[0], 404)
 
 

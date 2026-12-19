@@ -134,7 +134,7 @@ button, a { touch-action: manipulation; }
 /* ---- last minute ---- */
 .graph-top { display: flex; justify-content: space-between; align-items: baseline; }
 .graph-top b { color: var(--tone); font-size: 22px; transition: color 0.4s; }
-.graph canvas { display: block; width: calc(100% + 36px); margin: 4px -18px 10px; height: 184px; }
+.graph canvas { display: block; width: calc(100% + 36px); margin: 4px -18px 10px; height: 208px; }
 .graph-like { display: flex; align-items: center; gap: 8px; color: var(--tone); font-weight: 600; animation: rise 0.45s var(--soft); }
 .try { display: flex; flex-wrap: wrap; gap: 10px; }
 .try .btn { flex: 1 1 220px; }
@@ -349,7 +349,7 @@ button, a { touch-action: manipulation; }
   .col-text { max-width: 760px; }
   .toast { left: 232px; bottom: 28px; }
   .card { padding: 22px; }
-  .graph canvas { width: calc(100% + 44px); margin-inline: -22px; height: 210px; }
+  .graph canvas { width: calc(100% + 44px); margin-inline: -22px; height: 234px; }
   .card > .plan, .setup-view > .plan { max-height: calc(100dvh - 400px); min-height: 320px; }
   .login { max-width: 1040px; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; align-content: center; gap: 60px; }
   .brand .house { width: 380px; }
@@ -397,3 +397,17 @@ button, a { touch-action: manipulation; }
   .screen { display: block; max-width: none; }
   .card { border: 1px solid #999; break-inside: avoid; margin-bottom: 10px; }
 }
+
+/* the replay of an incident in the report */
+.replay, .replay-room, .replay-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (min-width: 1000px) {
+  .screen:has(.replay) { flex-wrap: wrap; }
+  .replay { flex: 1 0 100%; display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: start; }
+}
+.replay-head { display: flex; justify-content: space-between; align-items: baseline; }
+.replay-head b { font-size: 20px; }
+.replay-said { margin: 0; font-weight: 600; }
+.replay-bar { display: flex; align-items: center; gap: 12px; }
+.replay-bar .btn { width: auto; flex: none; }
+.replay-bar .num { white-space: nowrap; }
+.replay-bar input { flex: 1; min-width: 60px; accent-color: var(--quiet); }

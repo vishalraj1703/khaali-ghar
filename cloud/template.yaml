@@ -81,6 +81,13 @@ Resources:
         AwsIotSqlVersion: "2016-03-23"
         Sql: SELECT topic(2) AS pk, 'LIVE' AS sk, timestamp() AS at, * FROM 'kg/+/live'
         Actions: [{DynamoDBv2: {RoleArn: !GetAtt RuleRole.Arn, PutItem: {TableName: !Ref Table}}}]
+  SecondsRule:            # every second while the guard is on or something moves, kept 30 days, so a report can replay it
+    Type: AWS::IoT::TopicRule
+    Properties:
+      TopicRulePayload:
+        AwsIotSqlVersion: "2016-03-23"
+        Sql: SELECT concat(topic(2), '#SEC') AS pk, ts AS sk, floor(timestamp() / 1000) + 2592000 AS ttl, * FROM 'kg/+/live' WHERE mode <> 'home' OR state <> 'quiet' OR alert <> 'none'
+        Actions: [{DynamoDBv2: {RoleArn: !GetAtt RuleRole.Arn, PutItem: {TableName: !Ref Table}}}]
   FamilyRule:
     Type: AWS::IoT::TopicRule
     Properties:

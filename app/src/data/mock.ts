@@ -1,10 +1,10 @@
 // Demo data source. It behaves like the real home and plays the recorded signals of our own tests, unchanged:
-// the empty room and one real entry through the door. The question, the times and the family are the demo's.
+// the empty room, the fan, and one real entry through the door. The question, the times and the family are the demo's.
 // Made-up names only. Same functions as aws.ts (see DataSource in types.ts).
 
 import type { Alert, DataSource, Family, HomeEvent, Live, Report, State } from "./types";
 import { isoAt, isoNow } from "./time";
-import { empty, entries, type Second } from "./recording";
+import { empty, entries, fan, type Second } from "./recording";
 
 const ASK_MS = 2 * 60_000; // family has 2 minutes to answer
 const ENTRY = entries[0].slice(4); // one second before the door, until the room is quiet again
@@ -21,9 +21,11 @@ let automatic = true;
 let pausedUntil = 0; // "Expecting someone" pause
 let alert: Alert | null = null;
 let learningUntil = 0; // the demo learns for a few seconds only
+let fanUntil = 0; // "Simulate a fan"
 let step = 0;
 let lastLive: Live = makeLive();
 
+const played: Live[] = []; // the last half hour, for the replay in the report
 const liveListeners = new Set<(l: Live) => void>();
 const alertListeners = new Set<(a: Alert | null) => void>();
 const events: HomeEvent[] = sampleHistory(); // newest first
@@ -70,7 +72,8 @@ function startMovement() {
 // ---- the once-a-second heartbeat ----
 function second(): Second {
   if (at >= 0) return ENTRY[at];
-  return empty[step % empty.length];
+  const list = Date.now() < fanUntil ? fan : empty;
+  return list[step % list.length];
 }
 
 function makeLive(): Live {
@@ -82,7 +85,7 @@ function makeLive(): Live {
     online: true,
     armed,
     state: phase,
-    like: phase !== "quiet" ? "person" : "none",
+    like: phase !== "quiet" ? "person" : at < 0 && Date.now() < fanUntil ? "fan" : "none",
     level: now.level,
     links: { A: link(now.A), R: link(now.R) },
     distanceCm: null,
@@ -122,6 +125,8 @@ function tick() {
   }
 
   lastLive = makeLive();
+  played.push(lastLive);
+  if (played.length > 1800) played.shift();
   liveListeners.forEach((f) => f(lastLive));
 }
 
@@ -200,8 +205,13 @@ export const mock: DataSource = {
   async simulateMovement() {
     if (at >= 0 || Date.now() < learningUntil) return; // already moving, or learning
     addEvent("simulated", "Test movement started from the app");
-    [at, goOn] = [0, true];
+    [at, goOn, fanUntil] = [0, true, 0];
     tick(); // the door opens at once
+  },
+
+  async simulateFan() {
+    if (at < 0 && Date.now() >= learningUntil) fanUntil = Date.now() + 25_000;
+    tick();
   },
 
   async getFamily(): Promise<Family> {
@@ -246,7 +256,10 @@ export const mock: DataSource = {
       const hash = crypto.subtle ? new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)) : new Uint8Array(32);
       fingerprint = [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
     }
-    return { id, why: "door", family: "none", fingerprint, events: mine, record: { ok: true, problem: null, locked: mine.length, total: mine.length, checkedAt: isoNow() } };
+    const end = mine.find((e) => e.kind === "movement_end" && Date.parse(e.ts) > t);
+    const until = Math.min(end ? Date.parse(end.ts) : Infinity, t + 600_000);
+    const replay = played.filter((l) => Date.parse(l.ts) >= t - 15_000 && Date.parse(l.ts) <= until);
+    return { id, why: "door", family: "none", fingerprint, events: mine, replay, record: { ok: true, problem: null, locked: mine.length, total: mine.length, checkedAt: isoNow() } };
   },
 };
 

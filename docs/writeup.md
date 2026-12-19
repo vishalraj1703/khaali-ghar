@@ -28,6 +28,9 @@ Khaali Ghar ("empty house") notices movement from the WiFi that is already in th
   **from outside**.
 - **Police Report.** Exact times of every step, ready to share. We can't tell the police who it was. We can tell them exactly when,
   so they know which minutes of camera footage to look at.
+- **Replay, like a video but without a camera.** The report plays the incident again, second by second: the room, the door
+  sensor and the WiFi signals. AWS IoT Core saves the board's readings straight into DynamoDB while the guard is on or
+  something moves. They are deleted after 30 days. **[CHECK]** replay of a real alert.
 
 ## Where AWS fits
 

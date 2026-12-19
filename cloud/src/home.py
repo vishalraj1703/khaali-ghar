@@ -150,7 +150,18 @@ def report(alert_id):
             wrong = wrong or f"An event is different from its locked copy: {r['ts']}"
     return {"id": alert_id, "why": ask.get("why", "movement"), "family": ask.get("family", "not known"), "fingerprint": mine[-1]["hash"],
             "events": [pick(r, "id", "ts", "kind", "text", "alertId") for r in mine],
+            "replay": replay(ask["ts"], next((r["ts"] for r in mine if r["kind"] == "movement_end" and int(r["at"]) > t), None)),
             "record": {"ok": wrong is None, "problem": wrong, "locked": locked, "total": len(mine), "checkedAt": iso()}}
+
+
+def replay(asked, end=None):
+    """The signals second by second, to play the incident again: from 15 seconds before the question until the movement
+    ended, at most 10 minutes. Both times come from the board's clock. Not part of the locked record."""
+    t = datetime.fromisoformat(asked)
+    last = min(datetime.fromisoformat(end) if end else t + timedelta(minutes=10), t + timedelta(minutes=10))
+    keys = Key("pk").eq(DEVICE + "#SEC") & Key("sk").between(*(x.astimezone(IST).isoformat(timespec="seconds") for x in (t - timedelta(seconds=15), last)))
+    rows = table().query(KeyConditionExpression=keys, Limit=700)["Items"]
+    return [pick(r, "ts", "state", "like", "phone", "level", "links", "doorway", "alert") for r in rows]
 
 
 # ---- the open question. One item, so two phones can never give two answers ----

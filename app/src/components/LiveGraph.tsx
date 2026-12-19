@@ -1,12 +1,12 @@
 // The last minute of real readings, sliding smoothly to the left. Above the dashed line = movement.
-// Below it three rows show what each second looked like: the ultrasonic door sensor, slow WiFi
-// changes like a person makes, and a phone in use close by. Fast steady changes, like a fan, are noise and are ignored.
+// Below it four rows show what each second looked like: the doorway sensor, the two kinds of WiFi change that our
+// recordings can tell apart (slow like a person, fast and steady like a fan), and a phone in use close by.
 
 import { useEffect, useRef } from "react";
 import { signOf, type HomeData, type Sign } from "../data/hooks";
 import { Icon, type IconName } from "./Icon";
 
-const ROWS = ["Door sensor", "Person?", "Phone?"];
+const ROWS = ["Door sensor", "Person?", "Fan", "Phone?"];
 const ROW = 24;
 const SECONDS = 60;
 const LIMIT = 3;
@@ -19,19 +19,20 @@ function words({ live, offline }: HomeData): [IconName, string, string] {
   const { like, door } = signOf(live);
   if (door) return ["room", like === "person" ? "Doorway crossed, something moves" : "Something in the doorway", "move"];
   if (like === "person") return ["waves", "Slow movement, could be a person", "move"];
-  if (like === "fan") return ["check", "Background noise, ignored", "quiet"];
+  if (like === "fan") return ["fan", "Fast and steady, like a fan", "warn"];
   return ["check", "Calm, like the empty room", "quiet"];
 }
 
-export function LiveGraph({ home }: { home: HomeData }) {
+// Also used by the replay of an incident: then `title` says so, and a second may pass faster (`pace`, in ms).
+export function LiveGraph({ home, title = "Live signal", pace = 1000 }: { home: HomeData; title?: string; pace?: number }) {
   const { recent, signs } = home;
   const off = !home.live || home.offline;
   const canvas = useRef<HTMLCanvasElement>(null);
-  const data = useRef<{ points: number[]; signs: Sign[]; at: number; off: boolean }>({ points: recent, signs, at: 0, off });
+  const data = useRef<{ points: number[]; signs: Sign[]; at: number; off: boolean; pace: number }>({ points: recent, signs, at: 0, off, pace });
 
   useEffect(() => {
-    data.current = { points: recent, signs, at: performance.now(), off };
-  }, [recent, signs, off]);
+    data.current = { points: recent, signs, at: performance.now(), off, pace };
+  }, [recent, signs, off, pace]);
 
   useEffect(() => {
     const el = canvas.current!;
@@ -44,7 +45,7 @@ export function LiveGraph({ home }: { home: HomeData }) {
     let [w, h, full, frame, last, seen] = [0, 0, 0, 0, 0, false];
 
     const draw = (now: number) => {
-      const { points, signs: kinds, at, off: dead } = data.current;
+      const { points, signs: kinds, at, off: dead, pace: ms } = data.current;
       c.clearRect(0, 0, w, full);
       const y = (v: number) => h - 6 - height(v) * (h - 16);
       const limit = y(LIMIT);
@@ -59,7 +60,7 @@ export function LiveGraph({ home }: { home: HomeData }) {
       if (points.length < 2) return;
 
       const step = w / (SECONDS - 2);
-      const slide = still ? 1 : Math.min(1, (now - at) / 1000);
+      const slide = still ? 1 : Math.min(1, (now - at) / ms);
       const x = (i: number) => w + (i - (points.length - 1) + 1 - slide) * step;
       const path = new Path2D();
       path.moveTo(x(0), y(points[0]));
@@ -71,14 +72,14 @@ export function LiveGraph({ home }: { home: HomeData }) {
       area.lineTo(x(points.length - 1), h);
       area.lineTo(x(0), h);
       area.closePath();
-      // the same curve in parts: green below the limit, red above it, and green all the way while it is only steady noise
-      const isNoise = (i: number) => kinds[i]?.like === "fan";
+      // the same curve in parts: green below the limit, red above it, amber while it looks like a fan
+      const isFan = (i: number) => kinds[i]?.like === "fan";
       const zone = (top: number, bottom: number, fan: boolean) => {
         const p = new Path2D();
-        points.forEach((_, i) => isNoise(i) === fan && p.rect(x(i) - step / 2, top, step + (i === points.length - 1 ? step : 0.5), bottom - top));
+        points.forEach((_, i) => isFan(i) === fan && p.rect(x(i) - step / 2, top, step + (i === points.length - 1 ? step : 0.5), bottom - top));
         return p;
       };
-      for (const [part, paint] of [[zone(limit, h, false), dead ? grey : quiet], [zone(0, limit, false), dead ? grey : move], [zone(0, h, true), dead ? grey : quiet]] as const) {
+      for (const [part, paint] of [[zone(limit, h, false), dead ? grey : quiet], [zone(0, limit, false), dead ? grey : move], [zone(0, h, true), dead ? grey : warn]] as const) {
         c.save();
         c.clip(part);
         c.globalAlpha = 0.16;
@@ -92,12 +93,12 @@ export function LiveGraph({ home }: { home: HomeData }) {
         c.restore();
       }
 
-      // the rows: a solid block for the door, slow waves for a person, dots for a phone
-      const is = [(s: Sign) => s.door, (s: Sign) => s.like === "person", (s: Sign) => !!s.phone];
+      // the rows: a solid block for the door, slow waves for a person, quick small ones for a fan, dots for a phone
+      const is = [(s: Sign) => s.door, (s: Sign) => s.like === "person", (s: Sign) => s.like === "fan", (s: Sign) => !!s.phone];
       ROWS.forEach((name, row) => {
         const y0 = h + 8 + row * ROW;
         const mid = y0 + ROW / 2 - 2;
-        const paint = dead ? grey : row === 2 ? warn : move;
+        const paint = dead ? grey : row >= 2 ? warn : move;
         c.fillStyle = grey;
         c.globalAlpha = 0.5;
         c.fillRect(0, mid, w, 1);
@@ -114,7 +115,7 @@ export function LiveGraph({ home }: { home: HomeData }) {
             c.fill();
             continue;
           }
-          if (row === 2) {
+          if (row === 3) {
             for (let p = a + 3; p <= b; p += 9) {
               c.beginPath();
               c.arc(p, mid, 2.5, 0, 2 * Math.PI);
@@ -122,8 +123,8 @@ export function LiveGraph({ home }: { home: HomeData }) {
             }
             continue;
           }
-          const [long, tall] = [22, 7];
-          c.lineWidth = 2.5;
+          const [long, tall] = row === 1 ? [22, 7] : [5, 4];
+          c.lineWidth = row === 1 ? 2.5 : 1.5;
           c.beginPath();
           for (let p = a; p <= b; p += 1) c.lineTo(p, mid + Math.sin(((p - a) / long) * 2 * Math.PI) * tall);
           c.stroke();
@@ -179,7 +180,7 @@ export function LiveGraph({ home }: { home: HomeData }) {
   return (
     <section className="card graph">
       <div className="graph-top">
-        <h2>Live signal</h2>
+        <h2>{title}</h2>
         {!off && now !== undefined && <b className={`num tone-${tone}`}>{now.toFixed(1)}×</b>}
       </div>
       <p className={`graph-like tone-${tone}`} key={text}>

@@ -5,6 +5,7 @@ import * as api from "../data/api";
 import type { HomeEvent, Report as ReportData } from "../data/types";
 import { isDemo } from "../data/mode";
 import { Icon } from "../components/Icon";
+import { Replay } from "../components/Replay";
 
 const exact = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
@@ -87,6 +88,7 @@ export function Report({ id }: { id: string }) {
   const { record } = report;
   return (
     <>
+      {!!report.replay?.length && <Replay frames={report.replay} events={report.events} />}
       <div className="col">
       <section className="card">
         <h2>Incident report</h2>
