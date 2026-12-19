@@ -29,7 +29,7 @@ The signals in the demo are real recordings from our tests, unchanged. The famil
 | Telling a fan from a person | **Works on our recordings** (below), and now loaded on the board. No live fan test yet |
 | Who is home, from the phones on the WiFi | **Real**: Board B sees a family phone by itself and the website shows it as home. A phone leaving and coming back is still to be tested |
 | A phone in use close to the board | **A clue only**, never an alarm. Noticed while scrolling or using the torch, mostly not when locked: [the test](docs/phone-nearby-test.md) |
-| Telegram, with Hindi voice messages (Amazon Polly) | Written, and the voice is made in AWS. Nothing has been sent to a real phone yet |
+| Telegram, with Hindi voice messages (Amazon Polly) | **Works on a real phone since 19 Dec**: commands, the question and the voice message. The message to the neighbour is not tested yet |
 | Set up your room | Works in the demo. The sensing is tested in one real room only |
 | Empty room for 30 minutes | **Failed on 18 Dec** with the 2x limit: 7 short false movements. The limit is now 3x. **On 19 Dec: 2 short false movements**, both from the optional Board A on a wall shared with the kitchen. The router's signal alone stayed below the rule, and the doorway sensor had none |
 

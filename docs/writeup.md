@@ -30,7 +30,7 @@ Khaali Ghar ("empty house") notices movement from the WiFi that is already in th
   so they know which minutes of camera footage to look at.
 - **Replay, like a video but without a camera.** The report plays the incident again, second by second: the room, the door
   sensor and the WiFi signals. AWS IoT Core saves the board's readings straight into DynamoDB while the guard is on or
-  something moves. They are deleted after 30 days. **[CHECK]** replay of a real alert.
+  something moves. They are deleted after 30 days. Our first real one has 153 seconds, with none missing.
 
 ## Where AWS fits
 
@@ -91,10 +91,11 @@ The Police Report has these events, and each one matches its locked copy.
 | 30 minutes of empty room (18 Dec) | **Failed**: 7 short false movements. We raised the limit from 2x to 3x the empty room. In the same log, 3x was only reached for single seconds, and the rule needs 3 in a row |
 | Fan or person, on our 17 Dec recordings | Walking looked like a person 100% of the time, only the fan looked like a fan 96%. The limit was chosen from the same recordings |
 | Fan slowing down, with the new limit | **Still a false alert** |
-| The whole chain on the real board and AWS (19 Dec) | Worked the first time we tried it: door, question, NO, alarm, YES. One run so far |
+| The whole chain on the real board and AWS (19 Dec) | 3 real alarms, all worked: two with NO, one where nobody answered for 2 minutes. In the last one the doorway sensor noticed at 5:04:08 PM and the family was asked 2 seconds later. All with one person |
 | A phone in a pocket (19 Dec) | The phone was almost silent. The WiFi saw the walking person in all 20 readings we logged, at 4 to 18 times the empty room. [Details](phone-nearby-test.md) |
 | Doorway sensor after it was moved (19 Dec) | **Failed**: two surfaces answered in turn and it said "crossed" nearly all the time. It now learns the whole normal range, and still sees 4 of 4 recorded entries |
 | 30 minutes of empty room again, 3x limit, read through AWS (19 Dec) | **2 short false movements**, down from 7. Both came from the optional Board A, which hung on a wall shared with the kitchen: WiFi passes through walls. The router's signal was above 3x for 3 single seconds only, so alone it would not have reported movement. The doorway sensor had 0 false crossings |
+| Telegram (19 Dec) | The question and the Hindi voice message reached a real phone. The neighbour message is not tested yet |
 | **[CHECK]** Walking test: 2 normal and 2 slow entries, night guard, away guard | ___ |
 
 One real room and one person. Other rooms can be set up, but we have not tested the sensing there. This is a prototype, not a certified burglar alarm.
