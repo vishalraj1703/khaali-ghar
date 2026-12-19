@@ -26,6 +26,11 @@ export const isDemo = () => !isSignedIn() || localStorage.getItem(MODE) !== "liv
 // Changing mode reloads the page, so api.ts picks the right data source from the start.
 const reload = () => location.reload();
 
+// Signing in, signing out or changing the mode in another tab: this tab follows, so it never shows demo data as real.
+addEventListener("storage", (e) => {
+  if (e.key === MODE || e.key === null) reload();
+});
+
 export function openDemo() {
   localStorage.setItem(MODE, "demo");
   reload();
