@@ -191,3 +191,7 @@ Made between 17 and 20 December 2026 for Winter Hacks 2026, by WeMakeDevs and AW
 ## Credits
 
 ESP-IDF and [esp-csi](https://github.com/espressif/esp-csi) by Espressif (our first two tests used its example; it is not copied here), NumPy, pySerial, boto3, moto, paho-mqtt, React, Vite, three.js, and the Anek Latin font by Ek Type. The tools we used are listed in the [writeup](docs/writeup.md#tools-and-other-peoples-work).
+
+## Licence
+
+Our code is under the [MIT licence](LICENSE). The libraries above keep their own licences.
