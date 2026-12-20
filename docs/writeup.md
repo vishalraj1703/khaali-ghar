@@ -20,8 +20,9 @@ and a cheap door sensor can ring a bell. What was missing for our families is wh
 
 Khaali Ghar ("empty home" in Hindi) notices movement from the WiFi that is already in the room, and **asks before it shouts**.
 
-- **One small ESP32 board and the home's own router.** The router sends WiFi, and our board measures how it arrives. A moving body disturbs it,
-  like a hand in water. The board first learns the empty room, then looks for slow changes, like a person, and not fast ones, like a fan.
+- **Two small ESP32 boards and the home's own router.** The home router sends WiFi, and Board B, the guard, measures how it arrives.
+  Board A is optional: it sends extra WiFi where the router is far away. In the final build we used both boards, but Board B and the router alone also work.
+  A moving body disturbs the WiFi, like a hand in water. The board first learns the empty room, then looks for slow changes, like a person, and not fast ones, like a fan.
 - **A doorway sensor** (ultrasonic) tells us that somebody crossed the door.
 - **Family phones.** The board knows which family phones are on the home WiFi. It noticed our phone going 2 of 2 times, and coming back once.
   In Auto mode the guard is made to turn on when the last phone has left (passed in our software tests).
@@ -32,9 +33,12 @@ Khaali Ghar ("empty home" in Hindi) notices movement from the WiFi that is alrea
 - **The Police Report.** We can't tell the police who it was. We can tell them exactly when, so they know which minutes of camera footage to look at.
 - **The replay, like a video but without a camera.** The report plays the incident again, second by second: the room, the door and the WiFi.
 
-<img src="images/board-b.jpg" alt="Board B: an ESP32 with the ultrasonic sensor and the buzzer" height="460">
+| Board B, the guard | Board A, optional |
+|---|---|
+| <img src="images/board-b.jpg" alt="Board B: an ESP32 with the ultrasonic sensor and the buzzer on a breadboard" height="460"> | <img src="images/board-a.jpg" alt="Board A: a single ESP32 with only a USB cable" height="460"> |
+| An ESP32, the ultrasonic door sensor and the buzzer. It listens, decides and sounds the siren | A second ESP32 with only a USB cable. It sends extra WiFi where the router is far away |
 
-*Our real board: one ESP32, the ultrasonic door sensor (top) and the buzzer (the black round part).*
+*Our real boards. In the final build we used both. Board B and the home router alone also work.*
 
 ## Does it work? One real run
 
